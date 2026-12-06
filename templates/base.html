@@ -1,0 +1,412 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}SGPG - Sistema de Gestão da Produtividade{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%232d8e7a'><path d='M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z'/><path d='M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319z'/></svg>">
+    
+    <!-- CSS do projeto -->
+    <link rel="stylesheet" href="{% static 'css/sgpg.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/responsive.css' %}?v=4">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="sgpg-layout">
+        <!-- Sidebar -->
+        <aside class="sgpg-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="{% url 'home' %}" class="sidebar-logo">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/>
+                        <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319z"/>
+                    </svg>
+                    <span class="sidebar-logo-text">SGPG</span>
+                </a>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title"><span class="nav-section-label">Principal</span></div>
+                    <ul>
+                        <li class="nav-item">
+                            <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V8.207l.646.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.707 1.5ZM13 7.207V13.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V7.207l5-5 5 5Z"/>
+                                </svg>
+                                <span class="nav-link-text">Início</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'analytics:dashboard' %}" class="nav-link {% if 'analytics' in request.path %}active{% endif %}">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M4.11 11.088c.843 1.137 2.213 2.016 3.89 2.016 2.457 0 3.755-1.745 3.755-3.238 0-2.315-.845-2.833-2.904-2.833-.424 0-.846.101-1.282.285l-.265-.968.795-.298c.563-.209 1.408-.209 1.956.002.51.196.848.563.848 1.096 0 .584-.654.896-1.118 1.092l-.127.054c.48.261.942.535 1.341.86a4.28 4.28 0 0 1 1.259 1.83c.313.882.166 1.883-.356 2.585-.689.923-1.897 1.517-3.328 1.517-2.96 0-4.633-2.607-4.633-4.992 0-2.348 1.55-4.436 4.673-4.436 1.328 0 2.404.708 2.768 1.868l.965-.325c-.477-1.518-1.928-2.544-3.733-2.544-3.79 0-5.673 2.62-5.673 5.437 0 2.92 2.14 5.922 5.076 5.922 1.127 0 2.18-.328 2.927-.974.722-.622 1.022-1.464 1.022-2.355 0-1.777-1.493-2.802-3.666-2.802-.915 0-1.636.195-2.074.457l-.271-1.002.597-.223c.348-.13.899-.13 1.289.006.357.125.617.408.617.857 0 .428-.48.653-.878.85l-.105.05c.34.195.688.423.978.652a3.78 3.78 0 0 1 .917 1.157c.216.488.163 1.05-.187 1.503-.435.565-1.205.908-2.185.908-2.127 0-3.238-1.956-3.238-3.725 0-1.742 1.01-3.298 3.098-3.298.814 0 1.564.382 1.868.995l.951-.35c-.453-1.076-1.554-1.645-2.819-1.645-2.66 0-3.098 1.956-3.098 4.298 0 2.376.51 4.647 4.102 4.647 1.033 0 1.983-.34 2.553-1.026.43-.52.547-1.22.28-1.896-.282-.713-.883-1.22-1.574-1.57.442-.317.917-.698 1.26-1.123ZM6 11a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm1-5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/>
+                                </svg>
+                                <span class="nav-link-text">Analytics</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title"><span class="nav-section-label">Tarefas</span></div>
+                    <ul>
+                        <li class="nav-item">
+                            <a href="{% url 'tarefas:minhas' %}" class="nav-link {% if request.resolver_match.url_name == 'minhas' %}active{% endif %}">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M2.5 8a5.5 5.5 0 0 1 8.25-4.764.5.5 0 0 0 .5-.866A6.5 6.5 0 1 0 14.5 8a.5.5 0 0 0-1 0 5.5 5.5 0 1 1-11 0z"/>
+                                    <path d="M15.354 3.354a.5.5 0 0 0-.708-.708L8 9.293 5.354 6.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0l7-7z"/>
+                                </svg>
+                                <span class="nav-link-text">Minhas Tarefas</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'tarefas:create' %}" class="nav-link {% if request.resolver_match.url_name == 'create' and request.resolver_match.app_name == 'tarefas' %}active{% endif %}">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
+                                    <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                                </svg>
+                                <span class="nav-link-text">Nova Tarefa</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'tarefas:list' %}" class="nav-link {% if request.resolver_match.url_name == 'list' and request.resolver_match.app_name == 'tarefas' %}active{% endif %}">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zM2.5 2a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5h-3zm6.5.5A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5v-3zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5h-3zM1 10.5A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5v-3zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5h-3zm6.5.5A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5v-3zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5h-3z"/>
+                                </svg>
+                                <span class="nav-link-text">Todas as Tarefas</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'tarefas:relatorio_produtividade' %}" class="nav-link {% if request.resolver_match.url_name == 'relatorio_produtividade' and request.resolver_match.app_name == 'tarefas' %}active{% endif %}">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M5 4a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm-.5 2.5A.5.5 0 0 1 5 6h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5zM5 8a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1H5z"/>
+                                    <path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2zm10-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1z"/>
+                                </svg>
+                                <span class="nav-link-text">Relatórios</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title"><span class="nav-section-label">Configurações</span></div>
+                    <ul>
+                        <li class="nav-item">
+                            <a href="{% url 'categorias:list' %}" class="nav-link {% if request.resolver_match.app_name == 'categorias' %}active{% endif %}">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/>
+                                </svg>
+                                <span class="nav-link-text">Categorias</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'accounts:usuario_list' %}" class="nav-link">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+                                    <path fill-rule="evenodd" d="M5.216 14A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216z"/>
+                                    <path d="M4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>
+                                </svg>
+                                <span class="nav-link-text">Usuários</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'organizacao:nucleo_list' %}" class="nav-link">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M6.5 1A1.5 1.5 0 0 0 5 2.5V3H1.5A1.5 1.5 0 0 0 0 4.5v8A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 14.5 3H11v-.5A1.5 1.5 0 0 0 9.5 1h-3zm0 1h3a.5.5 0 0 1 .5.5V3H6v-.5a.5.5 0 0 1 .5-.5zm1.886 6.914L15 7.151V12.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5V7.15l6.614 1.764a1.5 1.5 0 0 0 .772 0zM1.5 4h13a.5.5 0 0 1 .5.5v1.616L8.129 7.948a.5.5 0 0 1-.258 0L1 6.116V4.5a.5.5 0 0 1 .5-.5z"/>
+                                </svg>
+                                <span class="nav-link-text">Núcleos</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                {% if user.is_system_admin or user.is_superuser %}
+                <div class="nav-section">
+                    <div class="nav-section-title"><span class="nav-section-label">Administração</span></div>
+                    <ul>
+                        <li class="nav-item">
+                            <a href="{% url 'auditoria:list' %}" class="nav-link {% if 'auditoria' in request.path %}active{% endif %}">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
+                                    <path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>
+                                </svg>
+                                <span class="nav-link-text">Auditoria</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                {% endif %}
+
+            </nav>
+
+
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">
+                    {% if user_foto_url %}
+                        <img src="{{ user_foto_url }}" alt="{{ user.get_full_name }}"
+                             style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <span style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">
+                            {% if user.get_full_name %}{{ user.get_full_name.0|upper }}{% else %}{{ user.matricula.0|upper }}{% endif %}
+                        </span>
+                    {% else %}
+                        {% if user.get_full_name %}
+                            {{ user.get_full_name.0|upper }}
+                        {% else %}
+                            {{ user.matricula.0|upper }}
+                        {% endif %}
+                    {% endif %}
+                </div>
+                    <div class="user-details">
+                        <div class="user-name">
+                            {% if user.get_full_name %}
+                                {{ user.get_full_name }}
+                            {% else %}
+                                {{ user.matricula }}
+                            {% endif %}
+                        </div>
+                        <div class="user-role">{{ user.get_papel_display }}</div>
+                    </div>
+                </div>
+                <a href="{% url 'logout' %}" class="nav-link" style="padding: 0.5rem 0; margin-top: 0.5rem;">
+                    <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0v2z"/>
+                        <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"/>
+                    </svg>
+                    <span class="nav-link-text">Sair</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="sgpg-main">
+            <!-- Header -->
+            <header class="sgpg-header">
+                <div class="header-left">
+                    <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
+                        </svg>
+                    </button>
+                    
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            {% block breadcrumb %}
+                            <li class="breadcrumb-item active">Início</li>
+                            {% endblock %}
+                        </ol>
+                    </nav>
+                </div>
+
+                <div class="header-actions">
+                    <!-- Notificações -->
+                    <a href="{% url 'notificacoes:list' %}" class="theme-toggle" aria-label="Notificações" title="Notificações">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.918l-.797.161A4.002 4.002 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4.002 4.002 0 0 0-3.203-3.92L8 1.917zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5.002 5.002 0 0 1 13 6c0 .88.32 4.2 1.22 6z"/>
+                        </svg>
+                        {% if notificacoes_nao_lidas_count > 0 %}
+                        <span class="notification-badge">{{ notificacoes_nao_lidas_count }}</span>
+                        {% endif %}
+                    </a>
+                    
+                    <!-- Alternar Tema -->
+                    <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0zm-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0zm9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707zM4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708z"/>
+                        </svg>
+                    </button>
+                    {% block header_actions %}{% endblock %}
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="sgpg-content">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}" role="alert">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Overlay da sidebar (tablet/mobile) — controlado por SGPG.Layout -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <script>
+        // Sidebar gerenciada por SGPG.Layout (static/js/sgpg-layout.js)
+
+        // Theme Toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const html = document.documentElement;
+        
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        html.setAttribute('data-theme', savedTheme);
+        
+        if (themeToggle) {
+            themeToggle.addEventListener('click', function() {
+                const currentTheme = html.getAttribute('data-theme');
+                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+                html.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+            });
+        }
+
+        // Fechar sidebar ao clicar fora: delegado ao SGPG.Layout via overlay
+
+        // Sistema de notificações em tempo real
+        
+        // Variável global para controlar atualizações
+        window.SGPG = window.SGPG || {};
+        window.SGPG.lastNotificationCheck = Date.now();
+        window.SGPG.notificationCheckInProgress = false;
+
+        /**
+         * Atualiza o badge de notificações
+         * @param {boolean} showAnimation - Se deve mostrar animação
+         */
+        window.SGPG.updateNotificationBadge = function(showAnimation = true) {
+            // Evitar múltiplas chamadas simultâneas
+            if (window.SGPG.notificationCheckInProgress) {
+                return;
+            }
+            
+            window.SGPG.notificationCheckInProgress = true;
+            window.SGPG.lastNotificationCheck = Date.now();
+
+            fetch("{% url 'notificacoes:count_api' %}")
+                .then(response => {
+                    // Só parseia JSON se a resposta for realmente JSON.
+                    // Evita "Unexpected token '<'" quando o servidor retorna HTML
+                    // (ex.: 500, redirect para login, etc.)
+                    const ct = response.headers.get('Content-Type') || '';
+                    if (!response.ok || !ct.includes('application/json')) {
+                        return null;
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (!data || !data.success) return;
+                    const notificationLink = document.querySelector(`a[href="{% url 'notificacoes:list' %}"]`);
+                    if (!notificationLink) return;
+
+                    let badge = notificationLink.querySelector('.notification-badge');
+                    const oldCount = badge ? parseInt(badge.textContent) : 0;
+                    const newCount = data.unread_count || 0;
+                    
+                    if (newCount > 0) {
+                        if (!badge) {
+                            badge = document.createElement('span');
+                            badge.className = 'notification-badge';
+                            badge.style.transition = 'transform 0.2s ease';
+                            notificationLink.appendChild(badge);
+                        }
+                        
+                        badge.textContent = newCount;
+                        
+                        // Animação apenas se mudou e showAnimation = true
+                        if (showAnimation && newCount !== oldCount) {
+                            badge.style.transform = 'scale(1.3)';
+                            setTimeout(() => {
+                                badge.style.transform = 'scale(1)';
+                            }, 300);
+                            
+                            // Se aumentou, adicionar efeito de "pulse"
+                            if (newCount > oldCount) {
+                                badge.style.animation = 'none';
+                                setTimeout(() => {
+                                    badge.style.animation = 'pulse 0.5s ease';
+                                }, 10);
+                            }
+                        }
+                    } else {
+                        if (badge) {
+                            badge.style.transform = 'scale(0)';
+                            setTimeout(() => badge.remove(), 200);
+                        }
+                    }
+                })
+                .catch(() => {
+                    // Silencioso — API indisponível, badge permanece como estava
+                })
+                .finally(() => {
+                    window.SGPG.notificationCheckInProgress = false;
+                });
+        };
+
+        /**
+         * Força verificação imediata de notificações
+         * Útil para chamar após ações que geram notificações
+         */
+        window.SGPG.checkNotificationsNow = function() {
+            window.SGPG.updateNotificationBadge(true);
+        };
+
+        // Adicionar CSS para animação de pulse
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                0%, 100% { transform: scale(1); }
+                50% { transform: scale(1.2); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // POLLING AUTOMÁTICO (5 segundos)
+        setInterval(function() {
+            window.SGPG.updateNotificationBadge(false);
+        }, 5000);
+
+        // Verificação inicial (após 2 segundos do carregamento)
+        setTimeout(function() {
+            window.SGPG.updateNotificationBadge(false);
+        }, 2000);
+
+        // Interceptar submits de formulários
+        // Verifica notificações logo após enviar formulários que podem gerar notificações
+        document.addEventListener('submit', function(e) {
+            const form = e.target;
+            
+            // Apenas para formulários de tarefas e comentários
+            const isTarefaForm = form.action.includes('/tarefas/') || 
+                                 form.querySelector('[name="titulo"]') || 
+                                 form.querySelector('[name="texto"]');
+            
+            if (isTarefaForm) {
+                // Verificar notificações 2 segundos após o submit
+                // (tempo para o servidor processar e criar notificações)
+                setTimeout(function() {
+                    window.SGPG.checkNotificationsNow();
+                }, 2000);
+            }
+        });
+
+        // Visibilidade da página
+        // Atualizar quando o usuário volta para a aba
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                // Usuário voltou para a aba - verificar notificações
+                window.SGPG.checkNotificationsNow();
+            }
+        });
+
+        console.log('✓ Sistema de notificações em tempo real ativado');
+        console.log('  - Polling: a cada 5 segundos');
+        console.log('  - Verificação após submits de formulários');
+        console.log('  - Verificação ao voltar para a aba');
+        console.log('  - Use SGPG.checkNotificationsNow() para forçar atualização');
+    </script>
+    
+    <!-- Módulo de layout responsivo da sidebar -->
+    <script src="{% static 'js/sgpg-layout.js' %}?v=3"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

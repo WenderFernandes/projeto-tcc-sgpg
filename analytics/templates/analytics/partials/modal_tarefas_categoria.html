@@ -1,0 +1,254 @@
+<div id="modalTarefasCategoria" class="modal-cat-overlay" style="display: none;">
+    <div class="modal-cat-content">
+        <div class="modal-cat-header">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span id="modalCatBadge" style="width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0;"></span>
+                <div>
+                    <h2 class="modal-cat-title" id="modalCatTitulo"></h2>
+                    <p class="modal-cat-subtitle">
+                        <span id="modalCatContador"></span>
+                    </p>
+                </div>
+            </div>
+            <button class="modal-cat-close" onclick="fecharModalCategoria()">&times;</button>
+        </div>
+        <div class="modal-cat-body">
+            <div id="modalCatLoader" class="modal-cat-loader-container">
+                <div class="modal-cat-spinner"></div>
+                <p>Carregando tarefas...</p>
+            </div>
+            <div id="modalCatLista" style="display: none;">
+                <!-- Conteúdo dinâmico inserido via JS -->
+            </div>
+        </div>
+        <div class="modal-cat-footer">
+            <button class="analytics-btn analytics-btn-outline" onclick="fecharModalCategoria()">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Modal de tarefas por categoria (temas claro e escuro). */
+.modal-cat-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.modal-cat-content {
+    background: var(--analytics-bg-card, #ffffff);
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    animation: modalCatFadeIn 0.3s ease-out;
+    border: 1px solid var(--analytics-border, rgba(148, 163, 184, 0.2));
+}
+
+@keyframes modalCatFadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-cat-header {
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--analytics-border, #e2e8f0);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--analytics-bg-card, #f8fafc);
+}
+
+.modal-cat-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--analytics-text, #1e293b);
+    margin: 0;
+}
+
+.modal-cat-subtitle {
+    font-size: 0.875rem;
+    color: var(--analytics-text-muted, #64748b);
+    margin: 0.25rem 0 0 0;
+}
+
+.modal-cat-close {
+    background: none;
+    border: none;
+    font-size: 2rem;
+    color: var(--analytics-text-muted, #94a3b8);
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s;
+}
+
+.modal-cat-close:hover {
+    color: var(--analytics-text, #475569);
+}
+
+.modal-cat-body {
+    padding: 0;
+    overflow-y: auto;
+    flex: 1;
+    max-height: 60vh;
+}
+
+.modal-cat-loader-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem;
+    color: var(--analytics-text-muted, #64748b);
+}
+
+.modal-cat-spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid var(--analytics-border, #f1f5f9);
+    border-top: 4px solid var(--analytics-primary, #3b82f6);
+    border-radius: 50%;
+    animation: modalCatSpin 1s linear infinite;
+    margin-bottom: 1.5rem;
+}
+
+@keyframes modalCatSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.modal-cat-footer {
+    padding: 1.5rem 2rem;
+    border-top: 1px solid var(--analytics-border, #e2e8f0);
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    background: var(--analytics-bg-card, #f8fafc);
+}
+
+/* Itens da lista de tarefas */
+.modal-cat-tarefa-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--analytics-border, rgba(148, 163, 184, 0.2));
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s;
+}
+
+.modal-cat-tarefa-item:hover {
+    background: var(--analytics-bg-card-hover, #f8fafc);
+}
+
+.modal-cat-tarefa-titulo {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--analytics-text, #1e293b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.modal-cat-tarefa-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.75rem;
+    color: var(--analytics-text-muted, #64748b);
+}
+
+.modal-cat-tarefa-arrow {
+    flex-shrink: 0;
+    opacity: 0.4;
+    color: var(--analytics-text-muted, #94a3b8);
+}
+
+.modal-cat-tarefa-item:hover .modal-cat-tarefa-arrow {
+    opacity: 0.8;
+}
+
+/* Badge de prioridade */
+.modal-cat-badge-prioridade {
+    padding: 0.125rem 0.5rem;
+    border-radius: 10px;
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.modal-cat-badge-prioridade--urgente {
+    background: #ef4444;
+    color: white;
+}
+
+.modal-cat-badge-prioridade--alta {
+    background: #f59e0b;
+    color: #1a1a1a;
+}
+
+.modal-cat-badge-prioridade--media {
+    background: var(--analytics-bg, #f1f5f9);
+    color: var(--analytics-text-muted, #64748b);
+}
+
+.modal-cat-badge-prioridade--baixa {
+    background: var(--analytics-bg, #f1f5f9);
+    color: var(--analytics-text-muted, #64748b);
+}
+
+/* Badge de status */
+.modal-cat-badge-status {
+    padding: 0.125rem 0.5rem;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+
+/* Estado vazio e erro */
+.modal-cat-empty,
+.modal-cat-error {
+    padding: 3rem;
+    text-align: center;
+    color: var(--analytics-text-muted, #64748b);
+}
+
+.modal-cat-empty-icon,
+.modal-cat-error-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    opacity: 0.3;
+}
+
+.modal-cat-empty-title,
+.modal-cat-error-title {
+    font-weight: 500;
+    color: var(--analytics-text, #1e293b);
+}
+
+.modal-cat-empty-desc,
+.modal-cat-error-desc {
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+    color: var(--analytics-text-muted, #64748b);
+}
+
+.modal-cat-error {
+    color: var(--analytics-danger, #ef4444);
+}
+</style>

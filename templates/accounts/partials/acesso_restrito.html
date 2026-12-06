@@ -1,0 +1,7 @@
+{% if not request.user.is_authenticated %}
+    {% if request.GET.next or request.POST.next %}
+        <div role="alert" style="margin-bottom: 1.5rem; padding: 1rem; border: 1px solid #e0b74f; border-radius: 6px; background-color: #fff3cd; color: #664d03;">
+            <strong>Acesso restrito.</strong> Faça login para acessar a página solicitada.
+        </div>
+    {% endif %}
+{% endif %}

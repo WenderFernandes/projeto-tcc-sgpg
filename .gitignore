@@ -1,0 +1,26 @@
+# Ambientes virtuais e arquivos gerados pelo Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Banco de dados local
+*.sqlite3
+*.sqlite3-*
+*.db
+
+# Arquivos gerados em execução
+media/
+staticfiles/
+logs/
+backups/
+*.log
+*.bak
+
+# Credenciais e configurações pessoais
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.claude/

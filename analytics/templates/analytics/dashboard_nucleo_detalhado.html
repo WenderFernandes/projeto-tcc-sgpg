@@ -1,0 +1,7 @@
+{% extends "analytics/dashboard_nucleo.html" %}
+<!-- Reutiliza dashboard_nucleo.html, que tem a mesma estrutura. -->
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="{% url 'analytics:dashboard' %}">Analytics</a></li>
+<li class="breadcrumb-item active">{{ nucleo.sigla }}</li>
+{% endblock %}

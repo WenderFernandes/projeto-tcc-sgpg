@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Acesso Negado{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-ban"></i> 403 - Acesso Negado
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger" role="alert">
+                        <h5 class="alert-heading">
+                            <i class="fas fa-exclamation-triangle"></i> Permissão Insuficiente
+                        </h5>
+                        <hr>
+                        <p class="mb-0">{{ error_message }}</p>
+                    </div>
+
+                    {% if user.is_authenticated %}
+                    <div class="mt-4">
+                        <h6>Informações da Sua Conta:</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Usuário:</strong> {{ user.get_full_name|default:user.matricula }}</li>
+                            <li><strong>Matrícula:</strong> {{ user.matricula }}</li>
+                            {% if user.papel %}
+                            <li><strong>Papel:</strong> {{ user.get_papel_display }}</li>
+                            {% endif %}
+                            {% if user.nucleo %}
+                            <li><strong>Núcleo:</strong> {{ user.nucleo.nome }}</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+
+                    <div class="mt-4 alert alert-info">
+                        <h6><i class="fas fa-info-circle"></i> O que fazer?</h6>
+                        <ul class="mb-0">
+                            <li>Verifique se você está tentando acessar um recurso permitido para o seu papel.</li>
+                            <li>Se você acredita que deveria ter acesso, entre em contato com seu gestor ou administrador do sistema.</li>
+                            <li>Verifique a documentação de <a href="{% url 'home' %}" class="alert-link">regras de acesso</a> do sistema.</li>
+                        </ul>
+                    </div>
+                    {% else %}
+                    <div class="mt-4 alert alert-warning">
+                        <h6><i class="fas fa-sign-in-alt"></i> Você não está autenticado</h6>
+                        <p class="mb-0">
+                            Para acessar este recurso, você precisa estar logado no sistema.
+                            <a href="{% url 'accounts:login' %}?next={{ path }}" class="alert-link">Clique aqui para fazer login</a>.
+                        </p>
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-4 text-center">
+                        <a href="javascript:history.back()" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Voltar
+                        </a>
+                        <a href="{% url 'home' %}" class="btn btn-primary">
+                            <i class="fas fa-home"></i> Ir para Página Inicial
+                        </a>
+                    </div>
+                </div>
+                <div class="card-footer text-muted">
+                    <small>
+                        <strong>Recurso solicitado:</strong> <code>{{ path }}</code>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

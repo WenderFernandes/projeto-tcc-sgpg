@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Relatório de Produtividade - SGPG{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/analytics.css' %}">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<style>
+    @media print {
+        .no-print { display: none !important; }
+        .analytics-dashboard { padding: 0; }
+        .chart-card { break-inside: avoid; }
+        .ranking-card { break-inside: avoid; }
+        body { background: white; }
+    }
+    
+    .filter-form {
+        background: white;
+        padding: 1rem;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 1.5rem;
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        min-width: 150px;
+        flex: 1;
+    }
+    
+    .filter-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--analytics-text-muted);
+    }
+    
+    .filter-select {
+        padding: 0.5rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        background-color: #f8fafc;
+        color: var(--analytics-text);
+        outline: none;
+    }
+    
+    .filter-select:focus {
+        border-color: var(--analytics-primary);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+    }
+    
+    .filter-btn {
+        padding: 0.5rem 1rem;
+        background: var(--analytics-primary);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .filter-btn:hover {
+        background: #2563eb;
+    }
+    
+    .filter-reset {
+        padding: 0.5rem 1rem;
+        background: white;
+        color: var(--analytics-text-muted);
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .filter-reset:hover {
+        background: #f1f5f9;
+        color: var(--analytics-text);
+    }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="{% url 'tarefas:list' %}">Tarefas</a></li>
+<li class="breadcrumb-item active">Relatório de Produtividade</li>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-dashboard">
+    <!-- Header -->
+    <div class="analytics-header">
+        <div>
+            <h1 class="analytics-title">
+                <span class="analytics-title-icon">📑</span>
+                Relatório de Produtividade
+            </h1>
+            <p class="analytics-subtitle">Análise detalhada de desempenho e métricas</p>
+        </div>
+        <div class="no-print">
+            <button onclick="window.print()" class="analytics-btn analytics-btn-success">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"/>
+                    <path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2H5zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4V3zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2H5zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1z"/>
+                </svg>
+                Imprimir
+            </button>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <form method="get" class="filter-form no-print">
+        <div class="filter-group">
+            <label class="filter-label">Período</label>
+            <select name="periodo" class="filter-select" onchange="this.form.submit()">
+                {% for k, v in periodo_choices %}
+                <option value="{{ k }}" {% if periodo == k %}selected{% endif %}>{{ v }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        {% if nucleos %}
+        <div class="filter-group">
+            <label class="filter-label">Núcleo</label>
+            <select name="nucleo" class="filter-select" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                {% for n in nucleos %}
+                <option value="{{ n.id }}" {% if nucleo_selecionado.id == n.id %}selected{% endif %}>{{ n.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        
+        {% if usuarios %}
+        <div class="filter-group">
+            <label class="filter-label">Usuário</label>
+            <select name="usuario" class="filter-select" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                {% for u in usuarios %}
+                <option value="{{ u.id }}" {% if usuario_selecionado.id == u.id %}selected{% endif %}>
+                    {{ u.get_full_name|default:u.username }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        
+        {% if categorias %}
+        <div class="filter-group">
+            <label class="filter-label">Categoria</label>
+            <select name="categoria" class="filter-select" onchange="this.form.submit()">
+                <option value="">Todas</option>
+                {% for c in categorias %}
+                <option value="{{ c.id }}" {% if request.GET.categoria == c.id|stringformat:"i" %}selected{% endif %}>{{ c.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        
+        <div class="filter-group" style="flex: 0;">
+            <label class="filter-label">&nbsp;</label>
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="submit" class="filter-btn">Filtrar</button>
+                <a href="{% url 'tarefas:relatorio_produtividade' %}" class="filter-reset" title="Limpar Filtros">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M11 1.5v1h3.5a.5.5 0 0 1 0 1h-.538l-.853 10.66A2 2 0 0 1 11.115 16h-6.23a2 2 0 0 1-1.994-1.84L2.038 3.5H1.5a.5.5 0 0 1 0-1H5v-1A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5Zm-5 0v1h4v-1a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5ZM4.5 5.029l.5 8.5a.5.5 0 1 0 .998-.06l-.5-8.5a.5.5 0 1 0-.998.06Zm6.53-.528a.5.5 0 0 0-.528.47l-.5 8.5a.5.5 0 0 0 .998.058l.5-8.5a.5.5 0 0 0-.47-.528ZM8 4.5a.5.5 0 0 0-.5.5v8.5a.5.5 0 0 0 1 0V5a.5.5 0 0 0-.5-.5Z"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </form>
+    
+    <!-- Cards de Resumo -->
+    <div class="metrics-grid">
+        {% include 'analytics/partials/card_metrica.html' with titulo="Total de Tarefas" valor=metricas.total_tarefas icone="clipboard" cor="primary" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Concluídas" valor=metricas.tarefas_concluidas icone="check" cor="success" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Taxa de Conclusão" valor=metricas.taxa_conclusao sufixo="%" icone="percent" cor="info" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Atrasadas" valor=metricas.tarefas_atrasadas icone="alert" cor="danger" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Canceladas" valor=metricas.tarefas_canceladas icone="cancel" cor="muted" %}
+    </div>
+
+    <div class="analytics-grid analytics-grid-3" style="margin-bottom: 1.5rem;">
+        <!-- Gráfico de Status -->
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title"><span>📊</span> Status</h3>
+            </div>
+            <div class="chart-card-body">
+                <div class="chart-container">
+                    <canvas id="chartStatus"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Gráfico de Categorias -->
+        <div class="chart-card" style="grid-column: span 2;">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title"><span>🏷️</span> Por Categoria</h3>
+            </div>
+            <div class="chart-card-body">
+                <div class="chart-container">
+                    <canvas id="chartCategorias"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Gráfico de Evolução -->
+    <div class="chart-card" style="margin-bottom: 1.5rem;">
+        <div class="chart-card-header">
+            <h3 class="chart-card-title"><span>📈</span> Evolução de Conclusões ({{ periodo }})</h3>
+        </div>
+        <div class="chart-card-body">
+            <div class="chart-container" style="height: 300px;">
+                <canvas id="chartEvolucao"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rankings -->
+    <div class="analytics-grid analytics-grid-2" style="margin-bottom: 1.5rem;">
+        <!-- Ranking de Usuários -->
+        {% if ranking_usuarios %}
+        <div class="ranking-card">
+            <div class="ranking-header">
+                <h3 class="ranking-title"><span>🏆</span> Usuários Mais Produtivos</h3>
+            </div>
+            <ul class="ranking-list">
+                {% for u in ranking_usuarios %}
+                <li class="ranking-item">
+                    <div class="ranking-position {% if forloop.counter <= 3 %}gold{% endif %}">
+                        {{ forloop.counter }}
+                    </div>
+                    <div class="ranking-avatar">
+                        {% if u.responsavel__foto_url %}
+                            <img src="{{ u.responsavel__foto_url }}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">
+                        {% else %}
+                            {{ u.responsavel__inicial }}
+                        {% endif %}
+                    </div>
+                    <div class="ranking-info">
+                        <div class="ranking-name">{{ u.responsavel__nome_completo|default:u.responsavel__username }}</div>
+                        <div class="ranking-subtitle">{{ u.responsavel__nucleo__nome|default:"-" }}</div>
+                    </div>
+                    <div class="ranking-value">{{ u.total_concluidas }}</div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Ranking Nucleos -->
+        {% if ranking_nucleos %}
+        <div class="ranking-card">
+            <div class="ranking-header">
+                <h3 class="ranking-title"><span>🏢</span> Núcleos Mais Produtivos</h3>
+            </div>
+            <ul class="ranking-list">
+                {% for n in ranking_nucleos %}
+                <li class="ranking-item">
+                    <div class="ranking-position">{{ forloop.counter }}</div>
+                    <div class="ranking-avatar" style="background:var(--analytics-info);">
+                        {{ n.nucleo__sigla }}
+                    </div>
+                    <div class="ranking-info">
+                        <div class="ranking-name">{{ n.nucleo__nome }}</div>
+                        <div class="ranking-subtitle">Taxa: {{ n.taxa_conclusao }}%</div>
+                    </div>
+                    <div class="ranking-value">{{ n.total_concluidas }}</div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+    <div style="text-align: center; color: var(--analytics-text-muted); font-size: 0.875rem; margin-top: 2rem;">
+        Relatório gerado em {{ data_extracao|date:"d/m/Y H:i" }} por {{ user.get_full_name|default:user.username }}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const COLORS = {
+        primary: '#3b82f6',
+        success: '#10b981',
+        warning: '#f59e0b',
+        danger: '#ef4444',
+        info: '#06b6d4',
+        muted: '#64748b'
+    };
+
+    // Chart Status
+    const ctxStatus = document.getElementById('chartStatus');
+    if (ctxStatus) {
+        new Chart(ctxStatus, {
+            type: 'doughnut',
+            data: {
+                labels: ['Concluídas', 'Em Andamento', 'Atrasadas', 'Novas', 'Canceladas'],
+                datasets: [{
+                    data: [
+                        {{ metricas.tarefas_concluidas|default:0 }},
+                        {{ metricas.tarefas_em_andamento|default:0 }},
+                        {{ metricas.tarefas_atrasadas|default:0 }},
+                        {{ metricas.tarefas_novas|default:0 }},
+                        {{ metricas.tarefas_canceladas|default:0 }}
+                    ],
+                    backgroundColor: [COLORS.success, COLORS.info, COLORS.danger, COLORS.muted, '#94a3b8'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    }
+
+    // Chart Categorias
+    const ctxCat = document.getElementById('chartCategorias');
+    if (ctxCat) {
+        new Chart(ctxCat, {
+            type: 'bar',
+            data: {
+                labels: [{% for c in distribuicao_categorias %}"{{ c.categoria__nome|default:'Sem Categoria' }}",{% endfor %}],
+                datasets: [
+                    {
+                        label: 'Concluídas',
+                        data: [{% for c in distribuicao_categorias %}{{ c.concluidas }},{% endfor %}],
+                        backgroundColor: COLORS.success
+                    },
+                    {
+                        label: 'Total',
+                        data: [{% for c in distribuicao_categorias %}{{ c.total }},{% endfor %}],
+                        backgroundColor: '#e2e8f0'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: false, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    // Chart Evolução
+    const ctxEvo = document.getElementById('chartEvolucao');
+    if (ctxEvo) {
+        new Chart(ctxEvo, {
+            type: 'line',
+            data: {
+                labels: [{% for e in evolucao %}"{{ e.dia|date:'d/m' }}",{% endfor %}],
+                datasets: [{
+                    label: 'Tarefas Concluídas',
+                    data: [{% for e in evolucao %}{{ e.total }},{% endfor %}],
+                    borderColor: COLORS.primary,
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+</script>
+{% endblock %}

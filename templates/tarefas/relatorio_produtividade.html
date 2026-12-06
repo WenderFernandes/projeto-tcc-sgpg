@@ -1,0 +1,734 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Relatório Institucional - SGPG{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Impressão Limpa e Tela Cheia */
+    .sgpg-header, .sgpg-sidebar { display: none !important; }
+    .sgpg-main { margin-left: 0 !important; padding: 0 !important; width: 100% !important; }
+    .sgpg-layout { display: block !important; }
+    
+    /* Estilos Gerais (Tela) */
+    .report-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+        background: white;
+        min-height: 100vh;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #1a202c;
+    }
+    
+    .report-header {
+        text-align: center;
+        margin-bottom: 3rem;
+        border-bottom: 2px solid #2d3748;
+        padding-bottom: 1rem;
+    }
+
+    .report-logo {
+        display: block;
+        width: 88px;
+        height: 88px;
+        object-fit: contain;
+        margin: 0 auto 0.75rem;
+    }
+    
+    .report-title {
+        font-size: 24px;
+        font-weight: bold;
+        text-transform: uppercase;
+        margin: 0;
+        color: #2d3748;
+    }
+    
+    .report-subtitle {
+        font-size: 16px;
+        color: #4a5568;
+        margin-top: 0.5rem;
+    }
+    
+    .report-meta {
+        font-size: 14px;
+        color: #718096;
+        margin-top: 0.5rem;
+    }
+    
+    .section-title {
+        font-size: 18px;
+        font-weight: bold;
+        color: #2d3748;
+        background: #edf2f7;
+        padding: 0.75rem 1rem;
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid #4a5568;
+    }
+    
+    /* Tabelas */
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 1.5rem;
+        font-size: 14px;
+    }
+    
+    .report-table th, .report-table td {
+        border: 1px solid #e2e8f0;
+        padding: 0.75rem;
+        text-align: left;
+    }
+    
+    .report-table th {
+        background-color: #f7fafc;
+        font-weight: 600;
+        color: #4a5568;
+        text-transform: uppercase;
+        font-size: 12px;
+        letter-spacing: 0.05em;
+    }
+    
+    .report-table tr:nth-child(even) {
+        background-color: #fcfcfc;
+    }
+
+    .print-only {
+        display: none !important;
+    }
+
+    .category-detail-list {
+        width: 100%;
+    }
+
+    .category-print-note {
+        margin: -0.25rem 0 1rem;
+        color: #4a5568;
+        font-size: 12px;
+    }
+
+    .report-table-note {
+        margin: -0.75rem 0 1.5rem;
+        color: #4a5568;
+        font-size: 11px;
+    }
+
+    .category-agent {
+        margin-bottom: 1rem;
+    }
+
+    .category-agent-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.6rem 0.75rem;
+        border: 1px solid #cbd5e0;
+        border-bottom: 0;
+        background-color: #f7fafc;
+    }
+
+    .category-agent-name {
+        font-weight: 700;
+    }
+
+    .category-agent-registration {
+        color: #718096;
+        font-size: 11px;
+        margin-left: 0.5rem;
+    }
+
+    .category-detail-table {
+        margin-bottom: 0;
+        table-layout: fixed;
+    }
+
+    .category-detail-table th:last-child,
+    .category-detail-table td:last-child {
+        width: 110px;
+    }
+
+    .category-detail-table tfoot td {
+        background-color: #edf2f7;
+        font-weight: 700;
+    }
+
+    .category-empty {
+        color: #718096;
+        font-style: italic;
+    }
+    
+    .text-center { text-align: center !important; }
+    .text-right { text-align: right !important; }
+    .text-danger { color: #e53e3e !important; font-weight: bold; }
+    
+    /* Filtros (Tela apenas) */
+    .filter-bar {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+        border: 1px solid #e9ecef;
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    
+    .filter-item label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.25rem;
+    }
+    
+    .filter-item select, .filter-item input {
+        padding: 0.5rem;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        font-size: 14px;
+        min-width: 150px;
+    }
+    
+    .btn-submit {
+        background: #2d3748;
+        color: white;
+        padding: 0.5rem 1.5rem;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 500;
+    }
+    
+    .btn-print {
+        background: white;
+        color: #2d3748;
+        border: 1px solid #2d3748;
+        padding: 0.5rem 1.5rem;
+        border-radius: 4px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .report-footer {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr 1fr;
+        align-items: center;
+        gap: 1rem;
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 2rem;
+        padding: 0.75rem 0;
+        border-top: 1px solid #cbd5e0;
+        color: #4a5568;
+        font-size: 11px;
+        line-height: 1.3;
+    }
+    .report-footer strong,
+    .report-footer span { display: block; }
+    .report-footer-brand { text-align: left; }
+    .report-footer-context { text-align: center; }
+    .report-footer-emission { text-align: right; }
+    
+    /* Impressão */
+    @media print {
+        @page {
+            margin: 1cm 1cm 1.8cm;
+            size: A4 portrait;
+
+            @bottom-center {
+                content: "GEI - SESDEC/RO | SGPG | Período: {{ periodo_label|escapejs }} | Emissão: {{ data_extracao|date:'d/m/Y H:i' }} | Página " counter(page) " de " counter(pages);
+                width: 100%;
+                padding-top: 0.12cm;
+                border-top: 1px solid #999;
+                color: #333;
+                font-family: 'Segoe UI', Tahoma, sans-serif;
+                font-size: 8px;
+                font-weight: 600;
+                text-align: center;
+            }
+        }
+        body { 
+            background: white; 
+            -webkit-print-color-adjust: exact; 
+            print-color-adjust: exact; 
+        }
+        .no-print { display: none !important; }
+        .screen-only { display: none !important; }
+        .print-only { display: block !important; }
+        .report-container {
+            padding: 0;
+            max-width: none;
+            width: 100%;
+            min-height: auto;
+            margin: 0;
+        }
+        .report-header { margin-bottom: 2rem; border-color: #000; }
+        .report-logo {
+            width: 68px;
+            height: 68px;
+            margin-bottom: 0.5rem;
+        }
+        .section-title { background: #eee !important; color: #000; border-color: #000; }
+        .report-table { font-size: 10px; }
+        .report-table th,
+        .report-table td {
+            padding: 0.4rem 0.35rem;
+            font-size: 10px !important;
+            line-height: 1.25;
+        }
+        .report-table th {
+            background-color: #eee !important;
+            color: #000;
+            border-color: #000;
+        }
+        .report-table td { border-color: #000; color: #000; }
+        .report-table td span { font-size: inherit !important; }
+        .report-table thead { display: table-header-group; }
+        .report-table tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .wide-report-table {
+            width: 100% !important;
+            max-width: 100%;
+            table-layout: fixed;
+        }
+        .wide-report-table th,
+        .wide-report-table td {
+            box-sizing: border-box;
+            padding-right: 0.25rem;
+            padding-left: 0.25rem;
+            overflow-wrap: anywhere;
+            word-break: normal;
+        }
+        .wide-report-table th { letter-spacing: 0.02em; }
+        .category-distribution-table {
+            width: 100% !important;
+            max-width: 100%;
+            table-layout: auto;
+            break-inside: auto;
+            page-break-inside: auto;
+        }
+        .category-distribution-section { break-inside: auto; page-break-inside: auto; }
+        .category-distribution-section .section-title {
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+        .category-distribution-table th:first-child,
+        .category-distribution-table td:first-child { width: 55%; }
+        .category-distribution-table th:not(:first-child),
+        .category-distribution-table td:not(:first-child) { width: 15%; }
+        .nucleo-detail-table th:nth-child(1) { width: 26%; }
+        .nucleo-detail-table th:nth-child(2) { width: 10%; }
+        .nucleo-detail-table th:nth-child(3) { width: 11%; }
+        .nucleo-detail-table th:nth-child(4) { width: 8%; }
+        .nucleo-detail-table th:nth-child(5) { width: 10%; }
+        .nucleo-detail-table th:nth-child(6) { width: 14%; }
+        .nucleo-detail-table th:nth-child(7) { width: 12%; }
+        .nucleo-detail-table th:nth-child(8) { width: 9%; }
+        .agent-productivity-table th:nth-child(1) { width: 26%; }
+        .agent-productivity-table th:nth-child(2) { width: 7%; }
+        .agent-productivity-table th:nth-child(3) { width: 7%; }
+        .agent-productivity-table th:nth-child(4) { width: 12%; }
+        .agent-productivity-table th:nth-child(5) { width: 13%; }
+        .agent-productivity-table th:nth-child(6) { width: 10%; }
+        .agent-productivity-table th:nth-child(7) { width: 13%; }
+        .agent-productivity-table th:nth-child(8) { width: 12%; }
+        .category-agent {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .category-agent-header {
+            background-color: #eee !important;
+            border-color: #000;
+            font-size: 10px;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+        .category-agent-registration,
+        .category-print-note,
+        .report-table-note {
+            font-size: 10px;
+        }
+        .category-detail-table thead {
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+        .category-detail-table tfoot {
+            display: table-row-group;
+            break-before: avoid;
+            page-break-before: avoid;
+        }
+        .category-detail-table tfoot td {
+            background-color: #eee !important;
+        }
+        a { text-decoration: none; color: black; }
+        
+        /* Na tela, o rodapé permanece ao final; na impressão, usam-se as margens paginadas. */
+        .report-footer {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="{% url 'tarefas:list' %}">Tarefas</a></li>
+<li class="breadcrumb-item active">Relatório Institucional</li>
+{% endblock %}
+
+{% block content %}
+<div class="report-container">
+    
+    <!-- Barra de Ferramentas (No Print) -->
+    <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <a href="{% url 'tarefas:list' %}" class="btn-print" style="background: #edf2f7; border: 1px solid #cbd5e0;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+                </svg>
+                Voltar
+            </a>
+            <h2 style="margin: 0; font-size: 18px; color: #4a5568;">Configurações do Relatório</h2>
+        </div>
+        {% if not erros_periodo %}
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <button onclick="window.print()" class="btn-print">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"/>
+                    <path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2H5zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4V3zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2H5zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1z"/>
+                </svg>
+                Imprimir
+            </button>
+            <a
+                href="?{{ request.GET.urlencode }}{% if request.GET %}&amp;{% endif %}formato=pdf"
+                class="btn-print"
+                style="background: #2d3748; color: white;"
+            >
+                Gerar PDF
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Filtros (No Print) -->
+    <form method="get" class="filter-bar no-print" id="report-filters">
+        <div class="filter-item">
+            <label>Período de Referência</label>
+            <select name="periodo" id="report-periodo">
+                {% for k, v in periodo_choices %}
+                <option value="{{ k }}" {% if periodo == k %}selected{% endif %}>{{ v }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="filter-item" data-custom-period>
+            <label for="report-data-inicio">Data inicial</label>
+            <input id="report-data-inicio" name="data_inicio" type="date" value="{{ data_inicio|default:'' }}">
+        </div>
+        <div class="filter-item" data-custom-period>
+            <label for="report-data-fim">Data final</label>
+            <input id="report-data-fim" name="data_fim" type="date" value="{{ data_fim|default:'' }}">
+        </div>
+
+        {% if filter_nucleos %}
+        <div class="filter-item">
+            <label>Núcleo</label>
+            <select name="nucleo" onchange="this.form.requestSubmit()">
+                <option value="">Todos os Núcleos</option>
+                {% for n in filter_nucleos %}
+                <option value="{{ n.id }}" {% if nucleo_filtro.id == n.id %}selected{% endif %}>{{ n.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        
+        {% if filter_usuarios %}
+        <div class="filter-item">
+            <label>Servidor</label>
+            <select name="usuario" onchange="this.form.requestSubmit()">
+                <option value="">Todos</option>
+                {% for u in filter_usuarios %}
+                <option value="{{ u.id }}" {% if usuario_filtro.id == u.id %}selected{% endif %}>{{ u.get_full_name|default:u.matricula }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        
+        <div class="filter-item">
+            <label>Categoria</label>
+            <select name="categoria" onchange="this.form.requestSubmit()">
+                <option value="">Todas as Categorias</option>
+                {% for c in todas_categorias %}
+                <option value="{{ c.id }}" {% if categoria_filtro.id == c.id %}selected{% endif %}>{{ c.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="filter-item" style="align-self: flex-end;">
+            <button type="submit" class="btn-submit">Atualizar Dados</button>
+        </div>
+    </form>
+
+    {% if erros_periodo %}
+    <div role="alert" class="no-print" style="color: #9b2c2c; margin-bottom: 1rem;">
+        <strong>Confira o período informado.</strong>
+        {% for erros in erros_periodo.values %}{{ erros }}{% endfor %}
+    </div>
+    {% else %}
+    <!-- Cabeçalho do Relatório -->
+    <header class="report-header">
+        <div class="report-logo" style="width:auto;font-weight:bold;color:#245a48">SGPG · TCC</div>
+        <div class="report-title">{{ titulo_relatorio|default:"Relatório de Produtividade" }}</div>
+        <div class="report-subtitle">{{ subitulo_relatorio|default:"Sistema de Gestão de Produtividade da Gerência - SGPG" }}</div>
+        <div class="report-meta">
+            <strong>Período:</strong> {{ periodo_label }} | 
+            <strong>Núcleo:</strong> {{ nucleo_filtro.nome|default:"Todos / Geral" }} | 
+            <strong>Emissão:</strong> {{ data_extracao|date:"d/m/Y H:i" }}
+        </div>
+    </header>
+
+    <!-- 1. Resumo Executivo -->
+    <section>
+        <div class="section-title">1. Resumo Executivo ({{ resumo_label|default:"Global" }})</div>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th class="text-center">Concluídas</th>
+                    <th class="text-center">Em Andamento</th>
+                    <th class="text-center">Atrasadas</th>
+                    <th class="text-center">Taxa de Resolutividade</th>
+                    <th class="text-center">Tempo Médio (Dias)</th>
+                    {% if usuario_filtro %}
+                    <th class="text-center" style="background-color: #f0fff4;">Como Resp.</th>
+                    <th class="text-center" style="background-color: #ebf8ff;">Como Part.</th>
+                    {% endif %}
+                    <th class="text-center">Total de Demandas</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="text-center" style="color: green; font-weight: bold;">{{ resumo_global.tarefas_concluidas }}</td>
+                    <td class="text-center">{{ resumo_global.tarefas_em_andamento }}</td>
+                    <td class="text-center {% if resumo_global.tarefas_atrasadas > 0 %}text-danger{% endif %}">{{ resumo_global.tarefas_atrasadas }}</td>
+                    <td class="text-center">
+                        {{ resumo_global.taxa_conclusao }}%
+                    </td>
+                    <td class="text-center">{{ resumo_global.tempo_medio_conclusao|default:"-" }}</td>
+                    {% if usuario_filtro %}
+                    <td class="text-center" style="background-color: #f0fff4;">{{ resumo_global.total_responsavel }}</td>
+                    <td class="text-center" style="background-color: #ebf8ff;">{{ resumo_global.total_participante }}</td>
+                    {% endif %}
+                    <td class="text-center" style="font-size: 16px; font-weight: bold; background-color: #edf2f7;">{{ resumo_global.total_tarefas }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- 2. Detalhamento por Núcleo -->
+    {% if dados_nucleos %}
+    <section>
+        <div class="section-title">2. Detalhamento por Núcleo</div>
+        <table class="report-table nucleo-detail-table wide-report-table">
+            <thead>
+                <tr>
+                    <th>Núcleo</th>
+                    <th class="text-center">Concluídas</th>
+                    <th class="text-center">Pendentes<br>no prazo</th>
+                    <th class="text-center">Em atraso</th>
+                    <th class="text-center">% Conclusão</th>
+                    <th class="text-center">Tempo médio<br>de conclusão<br>(dias)</th>
+                    <th class="text-center">Média de<br>conclusões/<wbr>dia</th>
+                    <th class="text-center">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in dados_nucleos %}
+                <tr>
+                    <td>
+                        <strong>{{ item.nucleo_nome }}</strong><br>
+                        <span style="font-size: 11px; color: #718096;">{{ item.nucleo_sigla }}</span>
+                    </td>
+                    <td class="text-center">{{ item.tarefas_concluidas }}</td>
+                    <td class="text-center">{{ item.tarefas_pendentes_no_prazo }}</td>
+                    <td class="text-center {% if item.tarefas_atrasadas > 0 %}text-danger{% endif %}">{{ item.tarefas_atrasadas }}</td>
+                    <td class="text-center">
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 5px;">
+                            <span>{{ item.taxa_conclusao }}%</span>
+                        </div>
+                    </td>
+                    <td class="text-center">{{ item.tempo_medio_conclusao|default:"-" }}</td>
+                    <td class="text-center">{{ item.produtividade_diaria|default:"-" }}</td>
+                    <td class="text-center" style="background-color: #edf2f7; font-weight: bold;">{{ item.total_tarefas }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="report-table-note">
+            Total = Concluídas + Pendentes no prazo + Em atraso. Demandas canceladas não são consideradas.
+        </p>
+    </section>
+    {% endif %}
+
+    <!-- 3. Detalhamento por Servidor (Se houver dados) -->
+    {% if dados_agentes %}
+    <section>
+        <div class="section-title">3. Produtividade Individual</div>
+        <table class="report-table agent-productivity-table wide-report-table">
+            <thead>
+                <tr>
+                    <th>Servidor</th>
+                    <th class="text-center" style="background-color: #f0fff4;">Resp.</th>
+                    <th class="text-center" style="background-color: #ebf8ff;">Part.</th>
+                    <th class="text-center">Concluídas</th>
+                    <th class="text-center">Pendentes<br>no prazo</th>
+                    <th class="text-center">Em atraso</th>
+                    <th class="text-center">% Conclusão</th>
+                    <th class="text-center" style="background-color: #edf2f7; font-weight: bold;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in dados_agentes %}
+                <tr>
+                    <td>
+                        <strong>{{ item.agente_nome }}</strong><br>
+                        <span style="font-size: 11px; color: #718096;">{{ item.agente_matricula }}</span>
+                    </td>
+                    <td class="text-center" style="background-color: #f0fff4;">{{ item.total_responsavel }}</td>
+                    <td class="text-center" style="background-color: #ebf8ff;">{{ item.total_participante }}</td>
+                    <td class="text-center">{{ item.tarefas_concluidas }}</td>
+                    <td class="text-center">{{ item.tarefas_pendentes_no_prazo }}</td>
+                    <td class="text-center {% if item.tarefas_atrasadas > 0 %}text-danger{% endif %}">{{ item.tarefas_atrasadas }}</td>
+                    <td class="text-center">{{ item.taxa_conclusao }}%</td>
+                    <td class="text-center" style="background-color: #edf2f7; font-weight: bold;">{{ item.total_tarefas }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <!-- 4. Produtividade por Categoria -->
+    <section>
+        <div class="section-title">4. Detalhamento por Categoria (Individual)</div>
+
+        <!-- Na tela e na impressão, as categorias são listadas verticalmente por servidor. -->
+        <div class="category-detail-list">
+            <p class="category-print-note">
+                São exibidas somente as categorias com demandas no período selecionado.
+            </p>
+            {% for item in dados_agentes %}
+            <div class="category-agent">
+                <div class="category-agent-header">
+                    <span class="category-agent-name">{{ item.agente_nome }}</span>
+                    <span class="category-agent-registration">Matrícula: {{ item.agente_matricula }}</span>
+                </div>
+                <table class="report-table category-detail-table">
+                    <thead>
+                        <tr>
+                            <th>Categoria</th>
+                            <th class="text-center">Quantidade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in item.categorias_com_movimento %}
+                        <tr>
+                            <td>{{ cat.nome }}</td>
+                            <td class="text-center">{{ cat.total }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2" class="category-empty">Sem demandas no período.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td>Total do servidor</td>
+                            <td class="text-center">{{ item.total_tarefas }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+        <!-- Fim do detalhamento por categoria. -->
+    </section>
+    {% endif %}
+
+    <!-- 5. Demandas por Categoria -->
+    {% if dist_categorias %}
+    <section class="category-distribution-section">
+        <div class="section-title">5. Distribuição Temática (Categorias)</div>
+        <table class="report-table category-distribution-table" style="width: auto; min-width: 50%;">
+            <thead>
+                <tr>
+                    <th>Categoria</th>
+                    <th class="text-center">Qtd. Demandas</th>
+                    <th class="text-center">% do Total</th>
+                    <th class="text-center">Concluídas</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in dist_categorias %}
+                <tr>
+                    <td>
+                        <span style="display: inline-block; width: 10px; height: 10px; background-color: {{ cat.categoria__cor }}; border-radius: 50%; margin-right: 5px;"></span>
+                        {{ cat.categoria__nome|default:"Sem Categoria" }}
+                    </td>
+                    <td class="text-center">{{ cat.total }}</td>
+                    <td class="text-center">{{ cat.percentual|floatformat:1 }}%</td>
+                    <td class="text-center">{{ cat.concluidas }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% endif %}
+
+    <footer class="report-footer">
+        <div class="report-footer-brand">
+            <strong>GEI - Gerência de Estratégia e Inteligência | SESDEC/RO</strong>
+        </div>
+        <div class="report-footer-context">
+            <strong>Relatório Institucional de Produtividade | Período: {{ periodo_label }}</strong>
+        </div>
+        <div class="report-footer-emission">
+            <strong>SGPG | Emissão: {{ data_extracao|date:"d/m/Y H:i" }}</strong>
+        </div>
+    </footer>
+    {% endif %}
+</div>
+<script>
+(function () {
+    const form = document.getElementById('report-filters');
+    const period = document.getElementById('report-periodo');
+    const start = document.getElementById('report-data-inicio');
+    const end = document.getElementById('report-data-fim');
+    function updateDates() {
+        const custom = period.value === 'personalizado';
+        form.querySelectorAll('[data-custom-period]').forEach(group => {
+            group.hidden = !custom;
+            const input = group.querySelector('input');
+            input.disabled = !custom;
+            input.required = custom;
+        });
+        end.min = custom ? start.value : '';
+    }
+    period.addEventListener('change', () => {
+        updateDates();
+        if (period.value === 'personalizado') start.focus();
+        else form.requestSubmit();
+    });
+    start.addEventListener('change', updateDates);
+    updateDates();
+})();
+</script>
+{% endblock %}

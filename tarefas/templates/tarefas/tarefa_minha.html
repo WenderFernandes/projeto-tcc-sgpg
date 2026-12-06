@@ -1,0 +1,550 @@
+{% extends "base.html" %}
+
+{% block title %}Minhas Tarefas - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+    <a href="{% url 'home' %}">Início</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item active">Minhas Tarefas</li>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="content-header-flex">
+        <div>
+            <h1 class="content-title">Minhas Tarefas</h1>
+            <p class="content-subtitle">Tarefas onde você é responsável ou participante</p>
+        </div>
+        {% if pode_criar %}
+        <a href="{% url 'tarefas:create' %}" class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+            </svg>
+            Nova Tarefa
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Cards de Resumo (situação global, sem filtro de período) -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div class="card">
+        <div class="card-body">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: var(--text-secondary); font-size: 0.8125rem;">Como Responsável</div>
+                    <div style="font-size: 1.75rem; font-weight: 700; color: var(--primary);">{{ total_responsavel }}</div>
+                </div>
+                <div style="width: 40px; height: 40px; background-color: rgba(65, 118, 144, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--primary);" viewBox="0 0 16 16">
+                        <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+                        <path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: var(--text-secondary); font-size: 0.8125rem;">Como Participante</div>
+                    <div style="font-size: 1.75rem; font-weight: 700; color: var(--secondary);">{{ total_participante }}</div>
+                </div>
+                <div style="width: 40px; height: 40px; background-color: rgba(68, 126, 155, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--secondary);" viewBox="0 0 16 16">
+                        <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+                        <path fill-rule="evenodd" d="M5.216 14A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216z"/>
+                        <path d="M4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: var(--text-secondary); font-size: 0.8125rem;">Atrasadas</div>
+                    <div style="font-size: 1.75rem; font-weight: 700; color: var(--danger);">{{ total_atrasadas }}</div>
+                </div>
+                <div style="width: 40px; height: 40px; background-color: rgba(186, 33, 33, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--danger);" viewBox="0 0 16 16">
+                        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: var(--text-secondary); font-size: 0.8125rem;">Concluídas</div>
+                    <div style="font-size: 1.75rem; font-weight: 700; color: var(--success);">{{ total_concluidas }}</div>
+                </div>
+                <div style="width: 40px; height: 40px; background-color: rgba(48, 191, 72, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--success);" viewBox="0 0 16 16">
+                        <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="color: var(--text-secondary); font-size: 0.8125rem;">Canceladas</div>
+                    <div style="font-size: 1.75rem; font-weight: 700; color: var(--text-secondary);">{{ total_canceladas }}</div>
+                </div>
+                <div style="width: 40px; height: 40px; background-color: rgba(108, 117, 125, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--text-secondary);" viewBox="0 0 16 16">
+                        <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293 5.354 4.646z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-body">
+        {% if periodo_invalido %}
+        <div class="alert alert-warning" style="margin-bottom: 1rem; padding: 0.5rem 0.75rem; font-size: 0.875rem;">
+            Período ou datas inválidos. Exibindo <strong>Este Mês</strong>.
+        </div>
+        {% endif %}
+        <form method="get" id="filtros-form">
+            <div class="filter-grid">
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="busca" class="form-label">Buscar</label>
+                    <input
+                        type="text"
+                        id="busca"
+                        name="q"
+                        class="form-control"
+                        placeholder="Título, descrição..."
+                        value="{{ busca }}"
+                    >
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="periodo" class="form-label">Período</label>
+                    <select id="periodo" name="periodo" class="form-control" onchange="toggleDateInputs(this.value)">
+                        {% for value, label in periodo_choices %}
+                        <option value="{{ value }}" {% if periodo == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group" id="wrap-data-inicio" style="margin-bottom: 0; display:none;">
+                    <label for="data_inicio" class="form-label">Data Início</label>
+                    <input
+                        type="date"
+                        id="data_inicio"
+                        name="data_inicio"
+                        class="form-control"
+                        value="{{ data_inicio|date:'Y-m-d' }}"
+                    >
+                </div>
+
+                <div class="form-group" id="wrap-data-fim" style="margin-bottom: 0; display:none;">
+                    <label for="data_fim" class="form-label">Data Fim</label>
+                    <input
+                        type="date"
+                        id="data_fim"
+                        name="data_fim"
+                        class="form-control"
+                        value="{{ data_fim|date:'Y-m-d' }}"
+                    >
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="papel" class="form-label">Papel</label>
+                    <select id="papel" name="papel" class="form-control">
+                        <option value="">Todos</option>
+                        <option value="responsavel" {% if papel_selecionado == "responsavel" %}selected{% endif %}>Responsável</option>
+                        <option value="participante" {% if papel_selecionado == "participante" %}selected{% endif %}>Participante</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="status" class="form-label">Status</label>
+                    <select id="status" name="status" class="form-control">
+                        <option value="">Todos</option>
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if status_selecionado == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="prioridade" class="form-label">Prioridade</label>
+                    <select id="prioridade" name="prioridade" class="form-control">
+                        <option value="">Todas</option>
+                        {% for value, label in prioridade_choices %}
+                        <option value="{{ value }}" {% if prioridade_selecionada == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="nucleo" class="form-label">Núcleo</label>
+                    <select id="nucleo" name="nucleo" class="form-control">
+                        <option value="">Todos</option>
+                        {% for nucleo in nucleos %}
+                        <option value="{{ nucleo.id }}" {% if nucleo_selecionado == nucleo.id|stringformat:"s" %}selected{% endif %}>
+                            {{ nucleo.sigla }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="categoria" class="form-label">Categoria</label>
+                    <select id="categoria" name="categoria" class="form-control">
+                        <option value="">Todas</option>
+                        {% for categoria in categorias %}
+                        <option value="{{ categoria.id }}" {% if categoria_selecionada == categoria.id|stringformat:"s" %}selected{% endif %}>
+                            {{ categoria.nome }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 0.5rem; align-items: flex-end;">
+                    <button type="submit" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                        </svg>
+                    </button>
+                    {% if mostrar_limpar %}
+                    <a href="{% url 'tarefas:minhas' %}" class="btn btn-outline">Limpar</a>
+                    {% endif %}
+                </div>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lista de Tarefas -->
+<div class="card">
+    <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+        <h2 class="card-title">
+            Minhas Tarefas ({{ page_obj.paginator.count }})
+        </h2>
+        {% if page_obj.paginator.count > 0 %}
+        <span style="font-size: 0.8125rem; color: var(--text-muted);">
+            Exibindo {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }} tarefas
+        </span>
+        {% endif %}
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if tarefas %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+
+                        <th style="width: 2.5rem; text-align: center; color: var(--text-muted); font-size: 0.75rem;">#</th>
+
+                        <th class="sortable-th">
+                            {% if sort_param == "titulo" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='titulo' direction='desc' page=1 %}" class="sort-link sort-active">Título <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='titulo' direction='asc' page=1 %}" class="sort-link sort-active">Título <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='titulo' direction='asc' page=1 %}" class="sort-link">Título <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+
+                        <!-- Papel (coluna especial desta view) -->
+                        <th>Papel</th>
+
+                        <th class="sortable-th">
+                            {% if sort_param == "nucleo" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='nucleo' direction='desc' page=1 %}" class="sort-link sort-active">Núcleo <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='nucleo' direction='asc' page=1 %}" class="sort-link sort-active">Núcleo <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='nucleo' direction='asc' page=1 %}" class="sort-link">Núcleo <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+
+                        <th class="sortable-th">
+                            {% if sort_param == "status" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='status' direction='desc' page=1 %}" class="sort-link sort-active">Status <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='status' direction='asc' page=1 %}" class="sort-link sort-active">Status <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='status' direction='asc' page=1 %}" class="sort-link">Status <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+
+                        <th class="sortable-th">
+                            {% if sort_param == "prioridade" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='prioridade' direction='desc' page=1 %}" class="sort-link sort-active">Prioridade <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='prioridade' direction='asc' page=1 %}" class="sort-link sort-active">Prioridade <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='prioridade' direction='asc' page=1 %}" class="sort-link">Prioridade <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+
+                        <th class="sortable-th">
+                            {% if sort_param == "prazo" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='prazo' direction='desc' page=1 %}" class="sort-link sort-active">Prazo <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='prazo' direction='asc' page=1 %}" class="sort-link sort-active">Prazo <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='prazo' direction='asc' page=1 %}" class="sort-link">Prazo <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+
+                        <th class="sortable-th">
+                            {% if sort_param == "criado_em" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='criado_em' direction='desc' page=1 %}" class="sort-link sort-active">Criado em <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='criado_em' direction='asc' page=1 %}" class="sort-link sort-active">Criado em <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='criado_em' direction='asc' page=1 %}" class="sort-link">Criado em <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+
+                        <th style="width: 100px; text-align: right;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tarefa in tarefas %}
+                    <tr>
+                        <td style="text-align: center; color: var(--text-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; width: 2.5rem;">{{ page_obj.start_index|add:forloop.counter0 }}</td>
+
+                        <td>
+                            <div style="font-weight: 500;">
+                                <a href="{% url 'tarefas:detail' tarefa.pk %}" style="color: var(--text-primary); text-decoration: none;">
+                                    {{ tarefa.titulo }}
+                                </a>
+                            </div>
+                            <div style="font-size: 0.8125rem; color: var(--text-muted);">
+                                {{ tarefa.categoria.nome }}
+                            </div>
+                        </td>
+
+                        <td>
+                            {% if tarefa.responsavel == user %}
+                                <span class="badge badge-primary">Responsável</span>
+                            {% else %}
+                                <span class="badge badge-secondary">Participante</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Núcleo: sigla com fallback para nome -->
+                        <td style="color: var(--text-secondary); font-size: 0.875rem; white-space: nowrap;">
+                            {% if tarefa.nucleo.sigla %}
+                                <abbr title="{{ tarefa.nucleo.nome }}">{{ tarefa.nucleo.sigla }}</abbr>
+                            {% else %}
+                                {{ tarefa.nucleo.nome }}
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if tarefa.status == 'NOVA' %}
+                                <span class="badge" style="background-color: #6c757d; color: white;">Nova</span>
+                            {% elif tarefa.status == 'EM_ANDAMENTO' %}
+                                <span class="badge" style="background-color: #0dcaf0; color: white;">Em Andamento</span>
+                            {% elif tarefa.status == 'CONCLUIDA' %}
+                                <span class="badge badge-success">Concluída</span>
+                            {% elif tarefa.status == 'CANCELADA' %}
+                                <span class="badge" style="background-color: #6c757d; color: white;">Cancelada</span>
+                            {% elif tarefa.status == 'ATRASADA' %}
+                                <span class="badge badge-danger">Atrasada</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if tarefa.prioridade == 'BAIXA' %}
+                                <span class="badge" style="background-color: #0dcaf0; color: white;">Baixa</span>
+                            {% elif tarefa.prioridade == 'MEDIA' %}
+                                <span class="badge badge-primary">Média</span>
+                            {% elif tarefa.prioridade == 'ALTA' %}
+                                <span class="badge badge-warning">Alta</span>
+                            {% elif tarefa.prioridade == 'URGENTE' %}
+                                <span class="badge badge-danger">Urgente</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Prazo com dias restantes -->
+                        <td style="font-size: 0.875rem; white-space: nowrap;">
+                            {% if tarefa.prazo %}
+                                {% if tarefa.esta_atrasada %}
+                                    <span style="color: var(--danger);">{{ tarefa.prazo|date:"d/m/Y" }}</span>
+                                {% else %}
+                                    <span style="color: var(--text-secondary);">{{ tarefa.prazo|date:"d/m/Y" }}</span>
+                                {% endif %}
+                                {% if not tarefa.status == 'CONCLUIDA' %}
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">
+                                    {% with dias=tarefa.dias_para_prazo %}
+                                        {% if dias < 0 %}
+                                            {{ tarefa.dias_de_atraso }} dia{{ tarefa.dias_de_atraso|pluralize }} atraso
+                                        {% elif dias == 0 %}
+                                            Hoje!
+                                        {% elif dias == 1 %}
+                                            Amanhã
+                                        {% else %}
+                                            {{ dias }} dia{{ dias|pluralize }}
+                                        {% endif %}
+                                    {% endwith %}
+                                </div>
+                                {% endif %}
+                            {% else %}
+                                <span style="color: var(--text-muted);">&#8212;</span>
+                            {% endif %}
+                        </td>
+
+                        <td style="font-size: 0.875rem; color: var(--text-secondary); white-space: nowrap;">
+                            {{ tarefa.criado_em|date:"d/m/Y" }}
+                        </td>
+
+                        <td style="text-align: right;">
+                            <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; flex-wrap: nowrap;">
+                            <a href="{% url 'tarefas:detail' tarefa.pk %}" class="btn btn-outline btn-sm" title="Ver detalhes">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/>
+                                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"/>
+                                </svg>
+                            </a>
+                            {% if tarefa.pode_editar %}
+                            <a href="{% url 'tarefas:update' tarefa.pk %}" class="btn btn-outline btn-sm" title="Editar">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
+                                </svg>
+                            </a>
+                            {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginação -->
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; border-top: 1px solid var(--border-color, #e5e7eb); flex-wrap: wrap; gap: 0.5rem;">
+            <span style="font-size: 0.8125rem; color: var(--text-muted);">
+                Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+            </span>
+            <div style="display: flex; gap: 0.25rem;">
+                {% if page_obj.has_previous %}
+                <a href="{% querystring page=1 %}" class="btn btn-outline btn-sm" title="Primeira">&#171;</a>
+                <a href="{% querystring page=page_obj.previous_page_number %}" class="btn btn-outline btn-sm" title="Anterior">&#8249;</a>
+                {% else %}
+                <span class="btn btn-outline btn-sm" style="opacity:0.4; cursor:default;">&#171;</span>
+                <span class="btn btn-outline btn-sm" style="opacity:0.4; cursor:default;">&#8249;</span>
+                {% endif %}
+
+                <span class="btn btn-primary btn-sm" style="cursor:default; min-width:2.5rem;">{{ page_obj.number }}</span>
+
+                {% if page_obj.has_next %}
+                <a href="{% querystring page=page_obj.next_page_number %}" class="btn btn-outline btn-sm" title="Próxima">&#8250;</a>
+                <a href="{% querystring page=page_obj.paginator.num_pages %}" class="btn btn-outline btn-sm" title="Última">&#187;</a>
+                {% else %}
+                <span class="btn btn-outline btn-sm" style="opacity:0.4; cursor:default;">&#8250;</span>
+                <span class="btn btn-outline btn-sm" style="opacity:0.4; cursor:default;">&#187;</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div style="padding: 3rem; text-align: center; color: var(--text-secondary);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" style="opacity: 0.3; margin-bottom: 1rem;" viewBox="0 0 16 16">
+                <path d="M2.5 8a5.5 5.5 0 0 1 8.25-4.764.5.5 0 0 0 .5-.866A6.5 6.5 0 1 0 14.5 8a.5.5 0 0 0-1 0 5.5 5.5 0 1 1-11 0z"/>
+                <path d="M15.354 3.354a.5.5 0 0 0-.708-.708L8 9.293 5.354 6.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0l7-7z"/>
+            </svg>
+            <p style="font-size: 1.125rem; margin-bottom: 0.5rem;">
+                {% if busca or status_selecionado or prioridade_selecionada or nucleo_selecionado or categoria_selecionada or papel_selecionado or mostrar_limpar %}
+                    Nenhuma tarefa encontrada para os filtros selecionados
+                {% else %}
+                    Você não possui tarefas neste período
+                {% endif %}
+            </p>
+            <p style="font-size: 0.875rem; margin-bottom: 1.5rem;">
+                {% if busca or status_selecionado or prioridade_selecionada or nucleo_selecionado or categoria_selecionada or papel_selecionado or mostrar_limpar %}
+                    Tente ajustar os filtros ou <a href="{% url 'tarefas:minhas' %}" style="color: var(--primary);">limpar os filtros</a>
+                {% else %}
+                    As tarefas onde você é responsável ou participante aparecerão aqui
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+    .sortable-th { white-space: nowrap; }
+    .sort-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        color: inherit;
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.15s;
+    }
+    .sort-link:hover { color: var(--primary, #4f46e5); text-decoration: none; }
+    .sort-link.sort-active { color: var(--primary, #4f46e5); }
+    .sort-icon { font-size: 0.7rem; line-height: 1; }
+    .sort-icon-idle { opacity: 0.35; }
+</style>
+<script>
+    function toggleDateInputs(periodo) {
+        var wrapInicio = document.getElementById('wrap-data-inicio');
+        var wrapFim    = document.getElementById('wrap-data-fim');
+        if (periodo === 'personalizado') {
+            wrapInicio.style.display = '';
+            wrapFim.style.display    = '';
+        } else {
+            wrapInicio.style.display = 'none';
+            wrapFim.style.display    = 'none';
+            document.getElementById('data_inicio').value = '';
+            document.getElementById('data_fim').value    = '';
+        }
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        toggleDateInputs(document.getElementById('periodo').value);
+    });
+</script>
+{% endblock %}

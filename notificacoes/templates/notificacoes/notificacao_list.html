@@ -1,0 +1,467 @@
+{% extends "base.html" %}
+
+{% block title %}Notificações - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+    <a href="{% url 'home' %}">Início</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item active">Notificações</li>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div>
+            <h1 class="content-title">Notificações</h1>
+            <p class="content-subtitle">Central de notificações do sistema</p>
+        </div>
+        <div style="display: flex; gap: 0.75rem;">
+            <!-- Formulário das ações em massa (checkboxes vinculados via atributo form) -->
+            <form id="formAcoesMassa" action="{% url 'notificacoes:acoes_em_massa' %}" method="post" style="display: none;">
+                {% csrf_token %}
+                <input type="hidden" name="acao" id="acaoMassa" value="">
+            </form>
+            <a href="{% url 'notificacoes:preferencias' %}" class="btn btn-outline">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/>
+                </svg>
+                Preferências
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-body">
+        <form method="get">
+            <div style="display: flex; gap: 0.75rem; align-items: end;">
+                <div class="form-group" style="margin-bottom: 0; min-width: 150px;">
+                    <label for="filtro" class="form-label">Status</label>
+                    <select id="filtro" name="filtro" class="form-control" onchange="this.form.submit()">
+                        <option value="todas" {% if filtro_atual == 'todas' %}selected{% endif %}>Todas</option>
+                        <option value="nao_lidas" {% if filtro_atual == 'nao_lidas' %}selected{% endif %}>Não lidas</option>
+                        <option value="lidas" {% if filtro_atual == 'lidas' %}selected{% endif %}>Lidas</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0; min-width: 150px;">
+                    <label for="categoria" class="form-label">Categoria</label>
+                    <select id="categoria" name="categoria" class="form-control" onchange="this.form.submit()">
+                        <option value="">Todas</option>
+                        {% for codigo, nome in categorias %}
+                        <option value="{{ codigo }}" {% if categoria_atual == codigo %}selected{% endif %}>{{ nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if filtro_atual != 'todas' or categoria_atual %}
+                <a href="{% url 'notificacoes:list' %}" class="btn btn-outline">Limpar</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lista de Notificações -->
+<div class="card">
+    <div class="card-header">
+        <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+            <h2 class="card-title">
+                {% if filtro_atual == 'nao_lidas' %}
+                    Não Lidas (<span id="total-nao-lidas">{{ total_nao_lidas }}</span>)
+                {% elif filtro_atual == 'lidas' %}
+                    Lidas
+                {% else %}
+                    Todas as Notificações
+                {% endif %}
+            </h2>
+            {% if total_nao_lidas > 0 %}
+            <span class="badge badge-primary" id="badge-nao-lidas">{{ total_nao_lidas }} não lida{{ total_nao_lidas|pluralize:"s" }}</span>
+            {% endif %}
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: nowrap;">
+            <span id="contadorSelecao" style="display: none; font-size: 0.8125rem; color: var(--text-secondary); white-space: nowrap;"></span>
+            <button type="button" id="btnMarcarLidas" class="btn btn-outline btn-sm" onclick="executarAcaoMassa('marcar_lidas')" disabled title="Marcar as notificações selecionadas como lidas">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M12.354 4.354a.5.5 0 0 0-.708-.708L5 10.293 1.854 7.146a.5.5 0 1 0-.708.708l3.5 3.5a.5.5 0 0 0 .708 0l7-7zm-4.208 7-.896-.897.707-.707.543.543 6.646-6.647a.5.5 0 0 1 .708.708l-7 7a.5.5 0 0 1-.708 0z"/>
+                    <path d="m5.354 7.146.896.897-.707.707-.897-.896a.5.5 0 1 1 .708-.708z"/>
+                </svg>
+                Marcar como lidas
+            </button>
+            <button type="button" id="btnExcluirSel" class="btn btn-danger btn-sm" onclick="confirmarExclusaoSelecionadas()" disabled title="Excluir as notificações selecionadas">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                    <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                </svg>
+                Excluir
+            </button>
+        </div>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if notificacoes %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">
+                            <input
+                                type="checkbox"
+                                id="checkTodas"
+                                class="form-check-input"
+                                title="Selecionar todas"
+                                style="cursor: pointer;"
+                                onchange="toggleSelecionarTodas(this)"
+                            >
+                        </th>
+                        <th>Notificação</th>
+                        <th style="width: 120px;">Categoria</th>
+                        <th style="width: 150px;">Data</th>
+                        <th style="width: 100px; text-align: right;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {%for notificacao in notificacoes %}
+                    <tr id="notif-{{ notificacao.pk }}" style="{% if not notificacao.lida %}background-color: rgba(65, 118, 144, 0.05);{% endif %}">
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <input
+                                    type="checkbox"
+                                    class="form-check-input notif-check"
+                                    name="ids"
+                                    value="{{ notificacao.pk }}"
+                                    form="formAcoesMassa"
+                                    style="cursor: pointer;"
+                                    onchange="atualizarAcoesMassa()"
+                                >
+                                {% if not notificacao.lida %}
+                                <span class="notif-indicator" style="display: inline-block; width: 8px; height: 8px; background-color: var(--primary); border-radius: 50%; flex-shrink: 0;" title="Não lida"></span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <div style="font-weight: {% if not notificacao.lida %}600{% else %}500{% endif %};">
+                                {{ notificacao.titulo }}
+                            </div>
+                            <div style="font-size: 0.8125rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                                {{ notificacao.mensagem|truncatewords:20 }}
+                            </div>
+                        </td>
+                        <td>
+                            {% if notificacao.categoria == 'TAREFA' %}
+                                <span class="badge badge-primary">Tarefa</span>
+                            {% elif notificacao.categoria == 'COMENTARIO' %}
+                                <span class="badge badge-success">Comentário</span>
+                            {% elif notificacao.categoria == 'NUCLEO' %}
+                                <span class="badge badge-warning">Núcleo</span>
+                            {% else %}
+                                <span class="badge" style="background-color: #6c757d; color: white;">Sistema</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size: 0.875rem; color: var(--text-secondary);">
+                            {{ notificacao.created_at|timesince }} atrás
+                        </td>
+                        <td style="text-align: right;">
+                            <button
+                                type="button"
+                                onclick="verNotificacao(this)"
+                                class="btn btn-outline btn-sm"
+                                title="Ver detalhes"
+                                style="padding: 0.375rem 0.5rem;"
+                                data-notif="{{ notificacao.pk }}"
+                                data-lida="{{ notificacao.lida|yesno:'1,0' }}"
+                                {% if notificacao.link_url %}data-tem-link="1"{% endif %}
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/>
+                                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"/>
+                                </svg>
+                            </button>
+                            <!-- Conteúdo do detalhe desta notificação (renderizado na modal) -->
+                            <template id="notif-detalhe-{{ notificacao.pk }}">
+                                <div style="display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1.25rem;">
+                                    <div style="flex: 1; min-width: 0;">
+                                        <div style="font-size: 1.125rem; font-weight: 600; color: var(--text-primary); word-break: break-word;">{{ notificacao.titulo }}</div>
+                                        <div style="font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                            {{ notificacao.created_at|date:"d/m/Y H:i" }} ({{ notificacao.created_at|timesince }} atrás)
+                                        </div>
+                                    </div>
+                                    <div style="display: flex; gap: 0.375rem; flex-shrink: 0;">
+                                        {% if notificacao.categoria == 'TAREFA' %}
+                                            <span class="badge badge-primary">Tarefa</span>
+                                        {% elif notificacao.categoria == 'COMENTARIO' %}
+                                            <span class="badge badge-success">Comentário</span>
+                                        {% elif notificacao.categoria == 'NUCLEO' %}
+                                            <span class="badge badge-warning">Núcleo</span>
+                                        {% else %}
+                                            <span class="badge" style="background-color: #6c757d; color: white;">Sistema</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="sgpg-modal-label">Mensagem</div>
+                                    <div style="color: var(--text-secondary); font-size: 0.875rem; line-height: 1.6; word-break: break-word;">
+                                        {{ notificacao.mensagem|linebreaksbr }}
+                                    </div>
+                                </div>
+                            </template>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Paginação -->
+        {% if notificacoes.has_other_pages %}
+        <div style="padding: 1rem; border-top: 1px solid var(--border); display: flex; justify-content: center; gap: 0.5rem;">
+            {% if notificacoes.has_previous %}
+            <a href="?page={{ notificacoes.previous_page_number }}&filtro={{ filtro_atual }}&categoria={{ categoria_atual }}" class="btn btn-outline btn-sm">
+                &laquo; Anterior
+            </a>
+            {% endif %}
+            
+            <span style="padding: 0.375rem 0.75rem; font-size: 0.875rem; color: var(--text-secondary);">
+                Página {{ notificacoes.number }} de {{ notificacoes.paginator.num_pages }}
+            </span>
+            
+            {% if notificacoes.has_next %}
+            <a href="?page={{ notificacoes.next_page_number }}&filtro={{ filtro_atual }}&categoria={{ categoria_atual }}" class="btn btn-outline btn-sm">
+                Próxima &raquo;
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        {% else %}
+        <div style="padding: 3rem; text-align: center; color: var(--text-secondary);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" style="opacity: 0.3; margin-bottom: 1rem;" viewBox="0 0 16 16">
+                <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.918l-.797.161A4.002 4.002 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4.002 4.002 0 0 0-3.203-3.92L8 1.917zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5.002 5.002 0 0 1 13 6c0 .88.32 4.2 1.22 6z"/>
+            </svg>
+            <p style="font-size: 1.125rem; margin-bottom: 0.5rem;">
+                {% if filtro_atual == 'nao_lidas' %}
+                    Nenhuma notificação não lida
+                {% elif filtro_atual == 'lidas' %}
+                    Nenhuma notificação lida
+                {% else %}
+                    Nenhuma notificação
+                {% endif %}
+            </p>
+            <p style="font-size: 0.875rem;">
+                {% if filtro_atual != 'todas' or categoria_atual %}
+                    Tente ajustar os filtros
+                {% else %}
+                    Você será notificado sobre eventos importantes
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal de Detalhes da Notificação -->
+<div id="notifDetalheModal" class="sgpg-modal-overlay" style="display: none;" aria-hidden="true">
+    <div class="sgpg-modal-content" role="dialog" aria-modal="true" aria-labelledby="notifDetalheTitulo">
+        <div class="sgpg-modal-header">
+            <h2 id="notifDetalheTitulo" class="sgpg-modal-title">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" style="color: var(--primary);">
+                    <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.918l-.797.161A4.002 4.002 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4.002 4.002 0 0 0-3.203-3.92L8 1.917zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5.002 5.002 0 0 1 13 6c0 .88.32 4.2 1.22 6z"/>
+                </svg>
+                Detalhes da Notificação
+            </h2>
+            <button type="button" class="sgpg-modal-close" onclick="SGPG.Modal.close('notifDetalheModal')" aria-label="Fechar">&times;</button>
+        </div>
+        <div class="sgpg-modal-body" id="notifDetalheBody">
+            <!-- Conteúdo preenchido via JS a partir do template da linha -->
+        </div>
+        <div class="sgpg-modal-footer">
+            <button type="button" class="btn btn-outline" onclick="SGPG.Modal.close('notifDetalheModal')">Fechar</button>
+            <a href="#" id="notifModalIrTarefa" class="btn btn-primary" style="display: none;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8z"/>
+                </svg>
+                Ir para a tarefa
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmação de Exclusão -->
+<div id="notifConfirmModal" class="sgpg-modal-overlay" style="display: none;" aria-hidden="true">
+    <div class="sgpg-modal-content" style="max-width: 440px;" role="dialog" aria-modal="true" aria-labelledby="notifConfirmTitulo">
+        <div class="sgpg-modal-header">
+            <h2 id="notifConfirmTitulo" class="sgpg-modal-title">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" style="color: #dc3545;">
+                    <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                </svg>
+                Confirmar Exclusão
+            </h2>
+            <button type="button" class="sgpg-modal-close" onclick="SGPG.Modal.close('notifConfirmModal')" aria-label="Fechar">&times;</button>
+        </div>
+        <div class="sgpg-modal-body">
+            <p id="notifConfirmMsg" style="margin: 0; color: var(--text-secondary); font-size: 0.9375rem; line-height: 1.6;"></p>
+        </div>
+        <div class="sgpg-modal-footer">
+            <button type="button" class="btn btn-outline" onclick="SGPG.Modal.close('notifConfirmModal')">Cancelar</button>
+            <button type="button" id="notifConfirmBtn" class="btn btn-danger">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                    <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                </svg>
+                Excluir
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function marcarComoLida(notifId, redirect = false) {
+    const row = document.getElementById('notif-' + notifId);
+
+    fetch("{% url 'notificacoes:marcar_como_lida' 0 %}".replace('/0/', '/' + notifId + '/'), {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Remover indicador visual de não lida
+            row.style.backgroundColor = '';
+            const indicator = row.querySelector('.notif-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+            
+            const totalElement = document.getElementById('total-nao-lidas');
+            if (totalElement) {
+                totalElement.textContent = data.total_nao_lidas;
+            }
+            
+            const badgeElement = document.getElementById('badge-nao-lidas');
+            if (badgeElement) {
+                if (data.total_nao_lidas > 0) {
+                    badgeElement.textContent = data.total_nao_lidas + ' não lida' + (data.total_nao_lidas > 1 ? 's' : '');
+                } else {
+                    badgeElement.remove();
+                }
+            }
+            
+            // Mostrar feedback visual
+            row.style.transition = 'all 0.3s ease';
+            row.style.opacity = '0.6';
+            setTimeout(() => {
+                row.style.opacity = '1';
+            }, 300);
+            
+            if (window.SGPG && window.SGPG.checkNotificationsNow) {
+                window.SGPG.checkNotificationsNow();
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Erro ao marcar como lida:', error);
+    });
+}
+
+/* Modal de confirmação (compartilhada: exclusão única e em massa) */
+let _confirmCallback = null;
+
+function abrirConfirmacaoExclusao(mensagem, callback) {
+    document.getElementById('notifConfirmMsg').textContent = mensagem;
+    _confirmCallback = callback;
+    SGPG.Modal.open('notifConfirmModal');
+}
+
+document.getElementById('notifConfirmBtn').addEventListener('click', function () {
+    SGPG.Modal.close('notifConfirmModal');
+    if (_confirmCallback) {
+        _confirmCallback();
+        _confirmCallback = null;
+    }
+});
+
+/* Seleção e ações em massa (marcar como lidas / excluir) */
+function checksSelecionados() {
+    return document.querySelectorAll('.notif-check:checked');
+}
+
+function atualizarAcoesMassa() {
+    const selecionados = checksSelecionados().length;
+    const todos = document.querySelectorAll('.notif-check').length;
+
+    document.getElementById('btnMarcarLidas').disabled = selecionados === 0;
+    document.getElementById('btnExcluirSel').disabled = selecionados === 0;
+
+    // Exibir a quantidade de notificações selecionadas
+    const contador = document.getElementById('contadorSelecao');
+    if (contador) {
+        if (selecionados > 0) {
+            contador.textContent = selecionados + ' selecionada' + (selecionados > 1 ? 's' : '');
+            contador.style.display = '';
+        } else {
+            contador.style.display = 'none';
+        }
+    }
+
+    // Sincronizar o estado do "selecionar todas"
+    const checkTodas = document.getElementById('checkTodas');
+    if (checkTodas) {
+        checkTodas.checked = todos > 0 && selecionados === todos;
+        checkTodas.indeterminate = selecionados > 0 && selecionados < todos;
+    }
+}
+
+function toggleSelecionarTodas(origem) {
+    document.querySelectorAll('.notif-check').forEach(check => {
+        check.checked = origem.checked;
+    });
+    atualizarAcoesMassa();
+}
+
+function executarAcaoMassa(acao) {
+    document.getElementById('acaoMassa').value = acao;
+    document.getElementById('formAcoesMassa').submit();
+}
+
+function confirmarExclusaoSelecionadas() {
+    const total = checksSelecionados().length;
+    const mensagem = total === 1
+        ? 'Tem certeza que deseja excluir a notificação selecionada?'
+        : 'Tem certeza que deseja excluir as ' + total + ' notificações selecionadas?';
+    abrirConfirmacaoExclusao(mensagem, () => executarAcaoMassa('excluir'));
+}
+
+/* Modal de detalhes da notificação */
+function verNotificacao(btn) {
+    const notifId = btn.dataset.notif;
+    const template = document.getElementById('notif-detalhe-' + notifId);
+    if (!template) return;
+
+    document.getElementById('notifDetalheBody').innerHTML = template.innerHTML;
+
+    // Botão "Ir para a tarefa": usa a rota marcar_como_lida, que redireciona ao link da notificação
+    const btnIr = document.getElementById('notifModalIrTarefa');
+    if (btn.dataset.temLink) {
+        btnIr.href = "{% url 'notificacoes:marcar_como_lida' 0 %}".replace('/0/', '/' + notifId + '/');
+        btnIr.style.display = '';
+    } else {
+        btnIr.style.display = 'none';
+    }
+
+    SGPG.Modal.open('notifDetalheModal');
+
+    // Ao visualizar, marca como lida (reutiliza a função existente)
+    if (btn.dataset.lida === '0') {
+        marcarComoLida(notifId, false);
+        btn.dataset.lida = '1';
+    }
+}
+
+</script>
+{% endblock %}

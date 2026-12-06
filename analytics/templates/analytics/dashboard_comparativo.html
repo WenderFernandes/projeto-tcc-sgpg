@@ -1,0 +1,545 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Comparativo - Analytics{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/analytics.css' %}">
+<script src="/static/vendor/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="{% url 'analytics:dashboard' %}">Analytics</a></li>
+<li class="breadcrumb-item active">Comparativo</li>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-dashboard">
+    <!-- Header -->
+    <div class="analytics-header">
+        <div>
+            <h1 class="analytics-title">
+                <span class="analytics-title-icon">⚖️</span>
+                Comparativo
+            </h1>
+            <p class="analytics-subtitle">
+                {% if tipo == 'nucleos' %}
+                    Comparação de desempenho entre núcleos
+                {% else %}
+                    Ranking de produtividade dos usuários
+                    {% if nucleo %} — {{ nucleo.nome }}{% endif %}
+                {% endif %}
+            </p>
+        </div>
+        {% include 'analytics/partials/filtros_periodo.html' %}
+    </div>
+
+    <!-- Toggle Núcleos / Usuários -->
+    <div class="d-flex gap-2 mb-4">
+        <a href="?tipo=nucleos&periodo={{ periodo }}{% if request.GET.data_inicio %}&data_inicio={{ request.GET.data_inicio }}&data_fim={{ request.GET.data_fim }}{% endif %}"
+           class="analytics-btn {% if tipo == 'nucleos' %}analytics-btn-primary{% else %}analytics-btn-outline{% endif %}">
+            <span>🏢</span> Núcleos
+        </a>
+        <a href="?tipo=usuarios&periodo={{ periodo }}{% if request.GET.data_inicio %}&data_inicio={{ request.GET.data_inicio }}&data_fim={{ request.GET.data_fim }}{% endif %}"
+           class="analytics-btn {% if tipo == 'usuarios' %}analytics-btn-primary{% else %}analytics-btn-outline{% endif %}">
+            <span>👤</span> Usuários
+        </a>
+        
+        {% if tipo == 'usuarios' and nucleos_disponiveis %}
+        <div class="ms-auto">
+            <select id="filtroNucleo" class="form-select form-select-sm" style="
+                background: var(--analytics-bg-card);
+                border: 1px solid var(--analytics-border);
+                color: var(--analytics-text);
+                border-radius: 8px;
+                padding: 0.5rem 2rem 0.5rem 1rem;
+            " onchange="filtrarPorNucleo(this.value)">
+                <option value="">Todos os Núcleos</option>
+                {% for n in nucleos_disponiveis %}
+                <option value="{{ n.id }}" {% if nucleo and nucleo.id == n.id %}selected{% endif %}>{{ n.sigla }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Cards de Métricas -->
+    <div class="metrics-grid">
+        {% include 'analytics/partials/card_metrica.html' with titulo="Total de Tarefas" valor=metricas.total_tarefas icone="clipboard" cor="primary" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Concluídas" valor=metricas.tarefas_concluidas icone="check" cor="success" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Taxa de Conclusão" valor=metricas.taxa_conclusao sufixo="%" icone="percent" cor="info" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Atrasadas" valor=metricas.tarefas_atrasadas icone="alert" cor="danger" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Canceladas" valor=metricas.tarefas_canceladas icone="cancel" cor="muted" %}
+    </div>
+    
+    <!-- Segunda fileira de métricas (Cards Simples) -->
+    <div class="metrics-grid" style="margin-top: 1rem;">
+        <div class="metric-card">
+            <div class="metric-card-value" style="color: var(--analytics-info);">{{ metricas.tarefas_em_andamento|default:0 }}</div>
+            <div class="metric-card-label">Em Andamento</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-card-value" style="color: var(--analytics-secondary);">{{ metricas.tarefas_novas|default:0 }}</div>
+            <div class="metric-card-label">Novas</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-card-value" style="color: #8b5cf6;">
+                {% if metricas.tempo_medio_conclusao %}{{ metricas.tempo_medio_conclusao }}d{% else %}—{% endif %}
+            </div>
+            <div class="metric-card-label">Tempo Médio</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-card-value" style="color: var(--analytics-danger);">{{ metricas.taxa_atraso|default:0 }}%</div>
+            <div class="metric-card-label">Taxa de Atraso</div>
+        </div>
+    </div>
+
+    <!-- Gráficos -->
+    <div class="analytics-grid analytics-grid-2" style="margin-top: 1.5rem;">
+        <!-- Gráfico de Ranking -->
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title">
+                    <span>📊</span> Ranking — {% if tipo == 'nucleos' %}Núcleos{% else %}Usuários{% endif %}
+                </h3>
+            </div>
+            <div class="chart-card-body">
+                <canvas id="chartRanking" style="max-height: 300px;"></canvas>
+            </div>
+        </div>
+        
+        <!-- Gráfico Doughnut -->
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title">
+                    <span>📈</span> Status Geral
+                </h3>
+            </div>
+            <div class="chart-card-body d-flex align-items-center justify-content-center">
+                <canvas id="chartStatus" style="max-height: 260px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Segunda linha de gráficos -->
+    <div class="analytics-grid analytics-grid-2" style="margin-top: 1.5rem;">
+        <!-- Evolução Temporal -->
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title">
+                    <span>📅</span> Evolução de Conclusões
+                </h3>
+            </div>
+            <div class="chart-card-body">
+                {% if evolucao %}
+                <canvas id="chartEvolucao" style="max-height: 280px;"></canvas>
+                {% else %}
+                <div class="text-center" style="color: var(--analytics-text-muted); padding: 3rem;">
+                    Nenhuma conclusão registrada no período.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Categorias -->
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title">
+                    <span>🏷️</span> Por Categoria
+                </h3>
+            </div>
+            <div class="chart-card-body">
+                {% if distribuicao_categorias %}
+                <canvas id="chartCategorias" style="max-height: 280px;"></canvas>
+                {% else %}
+                <div class="text-center" style="color: var(--analytics-text-muted); padding: 3rem;">
+                    Nenhuma categoria encontrada.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabela de Ranking Detalhada -->
+    <div class="ranking-card" style="margin-top: 1.5rem; margin-bottom: 2rem;">
+        <div class="ranking-header">
+            <h3 class="ranking-title">
+                <span>🏆</span> Ranking Detalhado
+            </h3>
+            <span class="analytics-badge" style="background: var(--analytics-primary); color: white;">
+                {{ ranking|length }} resultado{{ ranking|length|pluralize:"s" }}
+            </span>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="color: var(--analytics-text);">
+                <thead style="background: var(--analytics-bg-card); border-bottom: 2px solid var(--analytics-border);">
+                    <tr>
+                        <th class="ps-4" style="width: 50px;">#</th>
+                        <th>Nome</th>
+                        {% if tipo == 'nucleos' %}
+                        <th class="text-center">Concluídas</th>
+                        <th style="min-width: 200px;">Taxa de Conclusão</th>
+                        {% else %}
+                        <th>Núcleo</th>
+                        <th class="text-center">Concluídas</th>
+                        {% endif %}
+                        <th class="text-center">Detalhes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ranking %}
+                    <tr style="border-bottom: 1px solid var(--analytics-border);">
+                        <td class="ps-4">
+                            {% if forloop.counter <= 3 %}
+                            <span style="font-size: 1.25rem;">
+                                {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% else %}🥉{% endif %}
+                            </span>
+                            {% else %}
+                            <span style="font-weight: 600; color: var(--analytics-text-muted);">{{ forloop.counter }}º</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td>
+                            {% if tipo == 'nucleos' %}
+                                <div style="font-weight: 600;">{{ item.nucleo__nome }}</div>
+                                <div style="font-size: 0.8rem; color: var(--analytics-text-muted);">{{ item.nucleo__sigla }}</div>
+                            {% else %}
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="ranking-avatar" style="width: 36px; height: 36px; overflow: hidden;">
+                                        {% if item.responsavel__foto_url %}
+                                            <img src="{{ item.responsavel__foto_url }}" alt="" 
+                                                 style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                                        {% else %}
+                                            <div style="width: 100%; height: 100%; background: linear-gradient(135deg, var(--analytics-primary), #2563eb); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.875rem;">
+                                                {{ item.responsavel__inicial }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <div style="font-weight: 600;">{{ item.responsavel__nome_completo|default:item.responsavel__username }}</div>
+                                        <div style="font-size: 0.8rem; color: var(--analytics-text-muted);">{{ item.responsavel__nucleo__nome|default:"—" }}</div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </td>
+                        
+                        {% if tipo == 'nucleos' %}
+                        <td class="text-center">
+                            <span style="background: rgba(16, 185, 129, 0.1); color: var(--analytics-success); padding: 0.25rem 0.75rem; border-radius: 20px; font-weight: 600; font-size: 0.875rem;">
+                                {{ item.total_concluidas }}
+                            </span>
+                        </td>
+                        
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="flex-grow: 1; height: 6px; background: var(--analytics-bg); border-radius: 3px; overflow: hidden;">
+                                    <div style="height: 100%; width: {{ item.taxa_conclusao }}%; border-radius: 3px; 
+                                        background: {% if item.taxa_conclusao >= 80 %}var(--analytics-success){% elif item.taxa_conclusao >= 50 %}var(--analytics-warning){% else %}var(--analytics-danger){% endif %};">
+                                    </div>
+                                </div>
+                                <span style="font-weight: 600; font-size: 0.85rem; min-width: 40px;">{{ item.taxa_conclusao }}%</span>
+                            </div>
+                        </td>
+                        {% else %}
+                        <td>
+                            <span style="background: var(--analytics-bg); padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 0.85rem;">
+                                {{ item.responsavel__nucleo__nome|default:"—" }}
+                            </span>
+                        </td>
+                        
+                        <td class="text-center">
+                            <span style="background: rgba(16, 185, 129, 0.1); color: var(--analytics-success); padding: 0.25rem 0.75rem; border-radius: 20px; font-weight: 600; font-size: 0.875rem;">
+                                {{ item.total_concluidas }}
+                            </span>
+                        </td>
+                        {% endif %}
+                        
+                        <td class="text-center">
+                            {% if tipo == 'nucleos' %}
+                                {% if item.nucleo__id %}
+                                <a href="{% url 'analytics:dashboard_nucleo' item.nucleo__id %}" class="analytics-link" title="Ver Detalhes">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
+                                        <path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>
+                                    </svg>
+                                </a>
+                                {% else %}
+                                <span style="color: var(--analytics-text-muted);">—</span>
+                                {% endif %}
+                            {% else %}
+                                {% if item.responsavel__id %}
+                                <a href="{% url 'analytics:dashboard_usuario' item.responsavel__id %}" class="analytics-link" title="Ver Detalhes">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                        <path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
+                                        <path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>
+                                    </svg>
+                                </a>
+                                {% else %}
+                                <span style="color: var(--analytics-text-muted);">—</span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5">
+                            <div style="color: var(--analytics-text-muted);">
+                                <div style="font-size: 2rem; margin-bottom: 0.5rem; opacity: 0.5;">📭</div>
+                                <p class="mb-0">Nenhum dado encontrado para o período selecionado.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex gap-3 mb-4">
+        <a href="{% url 'analytics:exportar' %}?tipo={% if nucleo %}nucleo&nucleo_id={{ nucleo.id }}{% else %}geral{% endif %}&formato=csv&periodo={{ periodo }}&data_inicio={{ request.GET.data_inicio|urlencode }}&data_fim={{ request.GET.data_fim|urlencode }}" class="analytics-btn analytics-btn-success">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+            </svg>
+            Exportar CSV
+        </a>
+        <a href="{% url 'analytics:dashboard' %}" class="analytics-btn analytics-btn-outline">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+            </svg>
+            Voltar ao Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const COLORS = {
+        primary: '#3b82f6',
+        success: '#10b981',
+        warning: '#f59e0b',
+        danger: '#ef4444',
+        info: '#06b6d4',
+        muted: '#64748b',
+        secondary: '#6c757d',
+        purple: '#8b5cf6',
+        pink: '#ec4899',
+        teal: '#14b8a6',
+        orange: '#f97316'
+    };
+
+    const CHART_PALETTE = [
+        COLORS.primary, COLORS.success, COLORS.info, COLORS.warning,
+        COLORS.danger, COLORS.purple, COLORS.pink, COLORS.teal,
+        COLORS.orange, COLORS.secondary
+    ];
+
+    // Chart Ranking
+    const rankingLabels = [];
+    const rankingData = [];
+    const rankingColors = [];
+
+    {% for item in ranking %}
+    {% if tipo == 'nucleos' %}
+    rankingLabels.push("{{ item.nucleo__sigla }}");
+    {% else %}
+    rankingLabels.push("{{ item.responsavel__nome_completo|truncatechars:20 }}");
+    {% endif %}
+    rankingData.push({{ item.total_concluidas }});
+    rankingColors.push(CHART_PALETTE[{{ forloop.counter0 }} % CHART_PALETTE.length]);
+    {% endfor %}
+
+    if (rankingLabels.length > 0) {
+        const ctxRanking = document.getElementById('chartRanking').getContext('2d');
+        new Chart(ctxRanking, {
+            type: 'bar',
+            data: {
+                labels: rankingLabels,
+                datasets: [{
+                    label: 'Tarefas Concluídas',
+                    data: rankingData,
+                    backgroundColor: rankingColors,
+                    borderRadius: 6,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: rankingLabels.length > 8 ? 'y' : 'x',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        padding: 12,
+                        cornerRadius: 8,
+                        titleFont: { size: 13 },
+                        bodyFont: { size: 12 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                        ticks: { precision: 0, font: { size: 11 } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 } }
+                    }
+                }
+            }
+        });
+    }
+
+    // Chart Status (Doughnut)
+    const ctxStatus = document.getElementById('chartStatus').getContext('2d');
+    new Chart(ctxStatus, {
+        type: 'doughnut',
+        data: {
+            labels: ['Concluídas', 'Em Andamento', 'Atrasadas', 'Novas', 'Canceladas'],
+            datasets: [{
+                data: [
+                    {{ metricas.tarefas_concluidas|default:0 }},
+                    {{ metricas.tarefas_em_andamento|default:0 }},
+                    {{ metricas.tarefas_atrasadas|default:0 }},
+                    {{ metricas.tarefas_novas|default:0 }},
+                    {{ metricas.tarefas_canceladas|default:0 }}
+                ],
+                backgroundColor: [COLORS.success, COLORS.info, COLORS.danger, COLORS.secondary, '#94a3b8'],
+                borderWidth: 0,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 15, usePointStyle: true, pointStyleWidth: 10, font: { size: 11 } }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8
+                }
+            }
+        }
+    });
+
+    // Chart Evolução Temporal
+    {% if evolucao %}
+    const evolLabels = [];
+    const evolData = [];
+
+    {% for e in evolucao %}
+    evolLabels.push("{{ e.dia|date:'d/m' }}");
+    evolData.push({{ e.total }});
+    {% endfor %}
+
+    const ctxEvol = document.getElementById('chartEvolucao').getContext('2d');
+    new Chart(ctxEvol, {
+        type: 'line',
+        data: {
+            labels: evolLabels,
+            datasets: [{
+                label: 'Tarefas Concluídas',
+                data: evolData,
+                borderColor: COLORS.primary,
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: COLORS.primary,
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                    ticks: { precision: 0, font: { size: 11 } }
+                },
+                x: { 
+                    grid: { display: false },
+                    ticks: { font: { size: 11 } } 
+                }
+            }
+        }
+    });
+    {% endif %}
+
+    // Chart Categorias
+    {% if distribuicao_categorias %}
+    const catLabels = [];
+    const catData = [];
+    const catColors = [];
+
+    {% for cat in distribuicao_categorias|slice:":10" %}
+    catLabels.push("{{ cat.categoria__nome }}");
+    catData.push({{ cat.total }});
+    catColors.push("{{ cat.categoria__cor|default:'#3b82f6' }}");
+    {% endfor %}
+
+    const ctxCat = document.getElementById('chartCategorias').getContext('2d');
+    new Chart(ctxCat, {
+        type: 'doughnut',
+        data: {
+            labels: catLabels,
+            datasets: [{
+                data: catData,
+                backgroundColor: catColors,
+                borderWidth: 0,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '55%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 12, usePointStyle: true, pointStyleWidth: 10, font: { size: 11 } }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                    padding: 12,
+                    cornerRadius: 8
+                }
+            }
+        }
+    });
+    {% endif %}
+
+    // Filtro por Núcleo
+    function filtrarPorNucleo(nucleoId) {
+        const params = new URLSearchParams(window.location.search);
+        params.set('tipo', 'usuarios');
+        if (nucleoId) {
+            params.set('nucleo', nucleoId);
+        } else {
+            params.delete('nucleo');
+        }
+        window.location.search = params.toString();
+    }
+</script>
+{% endblock %}

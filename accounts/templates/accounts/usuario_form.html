@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+    <a href="{% url 'home' %}">Início</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item">
+    <a href="{% url 'accounts:usuario_list' %}">Usuários</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item active">
+    {% if action == 'create' %}Novo{% else %}Editar{% endif %}
+</li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Dark mode support for disabled inputs */
+    [data-theme="dark"] {
+        --input-disabled-bg: rgba(255, 255, 255, 0.05);
+    }
+
+    [data-theme="light"] {
+        --input-disabled-bg: rgba(0, 0, 0, 0.05);
+    }
+    .user-form-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+    .user-form-column { min-width: 0; }
+    .user-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .user-form-grid > * { min-width: 0; }
+    .user-form-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+    @media (max-width: 1100px) { .user-form-layout { grid-template-columns: 1fr; gap: 0; } }
+    @media (max-width: 640px) { .user-form-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div style="display: flex; align-items: center; gap: 1rem;">
+        <h1 class="content-title">{{ title }}</h1>
+        {% if request.user.is_superuser or request.user.is_system_admin %}
+        <span style="font-size: 0.75rem; background-color: #d32f2f; color: white; padding: 2px 8px; border-radius: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">ADMIN MODE</span>
+        {% endif %}
+    </div>
+    <p class="content-subtitle">
+        {% if action == 'create' %}
+            Preencha os dados para criar um novo usuário no sistema
+        {% else %}
+            Atualize as informações do usuário
+        {% endif %}
+    </p>
+</div>
+
+<div class="user-form-container">
+    <div class="card">
+        <div class="card-body">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                {% if form.errors %}
+                <p class="form-text" role="alert">Revise os campos indicados para salvar o cadastro.</p>
+                {% endif %}
+
+                <div class="user-form-layout">
+                <div class="user-form-column">
+                <!-- Informações de Acesso -->
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border);">
+                        Informações de Acesso
+                    </h3>
+
+                    {% if action == 'create' %}
+                    <div class="form-group">
+                        <label for="{{ form.matricula.id_for_label }}" class="form-label">Matrícula <span style="color: var(--danger);">*</span></label>
+                        {{ form.matricula }}{{ form.matricula.errors }}
+                    </div>
+                    <!-- Senhas -->
+                    <div class="user-form-grid">
+                        <div class="form-group">
+                            <label for="{{ form.password1.id_for_label }}" class="form-label">
+                                {{ form.password1.label }}
+                                <span style="color: var(--danger);">*</span>
+                            </label>
+                            {{ form.password1 }}
+                            {% if form.password1.help_text %}
+                            <small class="form-text">{{ form.password1.help_text }}</small>
+                            {% endif %}
+                            {% if form.password1.errors %}
+                            <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                                {{ form.password1.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.password2.id_for_label }}" class="form-label">
+                                {{ form.password2.label }}
+                                <span style="color: var(--danger);">*</span>
+                            </label>
+                            {{ form.password2 }}
+                            {% if form.password2.help_text %}
+                            <small class="form-text">{{ form.password2.help_text }}</small>
+                            {% endif %}
+                            {% if form.password2.errors %}
+                            <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                                {{ form.password2.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- Username (não editável) -->
+                    <div class="form-group">
+                        <label class="form-label">Nome de Usuário</label>
+                        <input type="text" class="form-control" value="{{ usuario.username }}" disabled>
+                        {{ form.matricula.errors }}
+                        <small class="form-text">O username não pode ser alterado.</small>
+                    </div>
+
+                    {% endif %}
+                </div>
+
+                <!-- Informações Pessoais -->
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border);">
+                        Informações Pessoais
+                    </h3>
+
+                    {% if action == 'update' %}
+                    <!-- Modo Edição: Dados cadastrais (READ-ONLY) -->
+                    <div class="alert" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-left: 4px solid #2196f3; margin-bottom: 1.5rem; padding: 1rem;">
+                        <div style="display: flex; align-items: start; gap: 0.75rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: #1976d2; flex-shrink: 0; margin-top: 2px;" viewBox="0 0 16 16">
+                                <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/>
+                            </svg>
+                            <div>
+                                <strong style="color: #1565c0;">Dados cadastrais</strong><br>
+                                <span style="font-size: 0.875rem; color: #1565c0;">Estas informações identificam o usuário e são exibidas apenas para consulta.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="user-form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Nome</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="{{ nome_bd|upper }}"
+                                disabled
+                                style="background-color: var(--input-disabled-bg, rgba(0, 0, 0, 0.05)); border-color: var(--border); color: var(--text-secondary); cursor: not-allowed;"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Sobrenome</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="{% if sobrenome_bd %}{{ sobrenome_bd|upper }}{% else %}—{% endif %}"
+                                disabled
+                                style="background-color: var(--input-disabled-bg, rgba(0, 0, 0, 0.05)); border-color: var(--border); color: var(--text-secondary); cursor: not-allowed;"
+                            >
+                            {% if not sobrenome_bd %}
+                            <small class="form-text">Usuário possui apenas um nome</small>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="user-form-grid">
+                        <div class="form-group">
+                            <label class="form-label">E-mail</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="{{ usuario.email }}"
+                                disabled
+                                style="background-color: var(--input-disabled-bg, rgba(0, 0, 0, 0.05)); border-color: var(--border); color: var(--text-secondary); cursor: not-allowed;"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Matrícula</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="{{ usuario.matricula }}"
+                                disabled
+                                style="background-color: var(--input-disabled-bg, rgba(0, 0, 0, 0.05)); border-color: var(--border); color: var(--text-secondary); cursor: not-allowed;"
+                            >
+                            <small class="form-text">Identificador de acesso ao sistema</small>
+                        </div>
+                    </div>
+
+                    {{ form.nome_demo.errors }}
+                    {{ form.email_demo.errors }}
+                    {% else %}
+                    <div class="user-form-grid">
+                        <div class="form-group">
+                            <label for="{{ form.nome_demo.id_for_label }}" class="form-label">Nome completo</label>
+                            {{ form.nome_demo }}{{ form.nome_demo.errors }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.email_demo.id_for_label }}" class="form-label">E-mail</label>
+                            {{ form.email_demo }}{{ form.email_demo.errors }}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Papel e Núcleo -->
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border);">
+                        Papel e Núcleo
+                    </h3>
+
+                    <div class="user-form-grid">
+                        <div class="form-group">
+                            <label for="{{ form.papel.id_for_label }}" class="form-label">
+                                {{ form.papel.label }}
+                                <span style="color: var(--danger);">*</span>
+                            </label>
+                            {{ form.papel }}
+                            {% if form.papel.help_text %}
+                            <small class="form-text">{{ form.papel.help_text }}</small>
+                            {% endif %}
+                            {% if form.papel.errors %}
+                            <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem; white-space: pre-line;">
+                                {{ form.papel.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.nucleo.id_for_label }}" class="form-label">
+                                {{ form.nucleo.label }}
+                                <span style="color: var(--danger);">*</span>
+                            </label>
+                            {{ form.nucleo }}
+                            {% if form.nucleo.help_text %}
+                            <small class="form-text">{{ form.nucleo.help_text }}</small>
+                            {% endif %}
+                            {% if form.nucleo.errors %}
+                            <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                                {{ form.nucleo.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="user-form-grid">
+                        <div class="form-group">
+                            <label class="form-label" style="display: block; margin-bottom: 0.5rem;">Status no SGPG</label>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0;">
+                                {{ form.ativo }}
+                                <label for="{{ form.ativo.id_for_label }}" style="margin: 0; cursor: pointer;">
+                                    {{ form.ativo.label }}
+                                </label>
+                            </div>
+                            {% if form.ativo.help_text %}
+                            <small class="form-text">{{ form.ativo.help_text }}</small>
+                            {% endif %}
+                            {% if form.ativo.errors %}
+                            <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                                {{ form.ativo.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        {% if form.is_system_admin %}
+                        <div class="form-group">
+                            <label class="form-label" style="display: block; margin-bottom: 0.5rem;">Permissões Especiais</label>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0;">
+                                {{ form.is_system_admin }}
+                                <label for="{{ form.is_system_admin.id_for_label }}" style="margin: 0; cursor: pointer;">
+                                    {{ form.is_system_admin.label }}
+                                </label>
+                            </div>
+                            {% if form.is_system_admin.help_text %}
+                            <small class="form-text">{{ form.is_system_admin.help_text }}</small>
+                            {% endif %}
+                            {% if form.is_system_admin.errors %}
+                            <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                                {{ form.is_system_admin.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                </div>
+                <div class="user-form-column">
+                <!-- Permissões Especiais (apenas para Superuser/Admin) -->
+                {% if form.user_permissions %}
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border);">
+                        Permissões Especiais
+                    </h3>
+
+                    <div class="alert" style="background-color: rgba(255, 193, 7, 0.1); border-left: 3px solid var(--warning); color: var(--text-primary); margin-bottom: 1.5rem;">
+                        <div style="display: flex; align-items: start; gap: 0.75rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--warning); flex-shrink: 0; margin-top: 2px;" viewBox="0 0 16 16">
+                                <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                            </svg>
+                            <div>
+                                <strong>Atenção:</strong> Use permissões especiais apenas para <strong>exceções documentadas</strong>.
+                                O <strong>Papel</strong> do usuário já define suas permissões principais.
+                                Exemplo: Agente que precisa criar usuários pontualmente.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.user_permissions.id_for_label }}" class="form-label">
+                            {{ form.user_permissions.label }}
+                        </label>
+                        {{ form.user_permissions }}
+                        {% if form.user_permissions.help_text %}
+                        <small class="form-text">{{ form.user_permissions.help_text }}</small>
+                        {% endif %}
+                        {% if form.user_permissions.errors %}
+                        <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                            {{ form.user_permissions.errors }}
+                        </div>
+                        {% endif %}
+                        <small class="form-text" style="display: block; margin-top: 0.5rem;">
+                            <strong>Dica:</strong> Segure Ctrl (Cmd no Mac) para selecionar múltiplos itens.
+                            Clique sem Ctrl para desmarcar todos.
+                        </small>
+                    </div>
+
+                    <div style="background-color: rgba(59, 130, 246, 0.1); padding: 1rem; border-radius: 6px; border-left: 3px solid var(--primary); margin-top: 1rem;">
+                        <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                            <strong>Quando usar permissões especiais:</strong>
+                            <ul style="margin: 0.5rem 0 0 1.5rem; padding: 0;">
+                                <li>Agente que precisa visualizar lista de usuários</li>
+                                <li>Agente que precisa criar usuários temporariamente</li>
+                                <li>Chefe que precisa acessar categorias</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                </div>
+                </div>
+
+                <div class="user-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+                        </svg>
+                        {% if action == 'create' %}Criar Usuário{% else %}Salvar Alterações{% endif %}
+                    </button>
+                    <a href="{% url 'accounts:usuario_list' %}" class="btn btn-outline">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

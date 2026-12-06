@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard Geral - SGPG{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/analytics.css' %}">
+<script src="/static/vendor/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+<li class="breadcrumb-item active">Analytics Geral</li>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-dashboard">
+    <!-- Header -->
+    <div class="analytics-header">
+        <div>
+            <h1 class="analytics-title">
+                <span class="analytics-title-icon">📊</span>
+                Dashboard Geral
+            </h1>
+            <p class="analytics-subtitle">Visão completa da produtividade do SGPG</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;">
+            {% include 'analytics/partials/filtros_periodo.html' %}
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+
+                <a href="{% url 'analytics:comparativo' %}" class="analytics-btn analytics-btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M0 0h1v15h15v1H0V0zm10 3.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4.9l-3.613 4.417a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61L13.445 4H10.5a.5.5 0 0 1-.5-.5z"/>
+                    </svg>
+                    Comparativo
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cards de Métricas -->
+    <div class="metrics-grid">
+        {% include 'analytics/partials/card_metrica.html' with titulo="Total de Tarefas" valor=metricas.total_tarefas icone="clipboard" cor="primary" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Concluídas" valor=metricas.tarefas_concluidas icone="check" cor="success" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Taxa de Conclusão" valor=metricas.taxa_conclusao sufixo="%" icone="percent" cor="info" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Atrasadas" valor=metricas.tarefas_atrasadas icone="alert" cor="danger" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Canceladas" valor=metricas.tarefas_canceladas icone="cancel" cor="muted" %}
+    </div>
+
+    <!-- Gráficos -->
+    <div class="analytics-grid analytics-grid-2" style="margin-bottom: 1.5rem;">
+        <!-- Gráfico de Status -->
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title">
+                    <span>📊</span> Status das Tarefas
+                </h3>
+            </div>
+            <div class="chart-card-body">
+                <div class="chart-container">
+                    <canvas id="chartStatus"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Produtividade por Núcleo -->
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title">
+                    <span>🏢</span> Produtividade por Núcleo
+                </h3>
+            </div>
+            <div class="chart-card-body">
+                <div class="chart-container">
+                    <canvas id="chartNucleos"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rankings -->
+    <div class="analytics-grid analytics-grid-2" style="margin-bottom: 1.5rem;">
+        <!-- Ranking de Usuários -->
+        <div class="ranking-card">
+            <div class="ranking-header">
+                <h3 class="ranking-title">
+                    <span>🏆</span> Top Usuários
+                </h3>
+            </div>
+            <ul class="ranking-list">
+                {% for u in ranking_usuarios|slice:":5" %}
+                <li class="ranking-item">
+                    <div class="ranking-position {% if forloop.counter == 1 %}gold{% elif forloop.counter == 2 %}silver{% elif forloop.counter == 3 %}bronze{% else %}normal{% endif %}">
+                        {{ forloop.counter }}
+                    </div>
+                    <div class="ranking-avatar" style="overflow: hidden;">
+                        {% if u.responsavel__foto_url %}
+                            <img src="{{ u.responsavel__foto_url }}" alt="{{ u.responsavel__nome_completo }}"
+                                 style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <span style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">
+                                {% if u.responsavel__inicial %}{{ u.responsavel__inicial }}{% else %}?{% endif %}
+                            </span>
+                        {% else %}
+                            {% if u.responsavel__inicial %}{{ u.responsavel__inicial }}{% else %}?{% endif %}
+                        {% endif %}
+                    </div>
+                    <div class="ranking-info">
+                        <div class="ranking-name">
+                            {% if u.responsavel__id %}
+                            <a href="{% url 'analytics:dashboard_usuario' u.responsavel__id %}">
+                                {% if u.responsavel__nome_completo %}
+                                    {{ u.responsavel__nome_completo }}
+                                {% else %}
+                                    {{ u.responsavel__matricula }}
+                                {% endif %}
+                            </a>
+                            {% else %}
+                                {% if u.responsavel__nome_completo %}
+                                    {{ u.responsavel__nome_completo }}
+                                {% else %}
+                                    {{ u.responsavel__matricula }}
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        <div class="ranking-subtitle">{{ u.responsavel__nucleo__sigla|default:"—" }}</div>
+                    </div>
+                    <div class="ranking-value">{{ u.total_concluidas }}</div>
+                </li>
+                {% empty %}
+                <li class="ranking-item" style="justify-content: center; color: var(--analytics-text-muted);">
+                    Nenhum dado disponível
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Ranking de Núcleos -->
+        <div class="ranking-card">
+            <div class="ranking-header">
+                <h3 class="ranking-title">
+                    <span>🏢</span> Top Núcleos
+                </h3>
+            </div>
+            <ul class="ranking-list">
+                {% for n in ranking_nucleos|slice:":5" %}
+                <li class="ranking-item">
+                    <div class="ranking-position {% if forloop.counter == 1 %}gold{% elif forloop.counter == 2 %}silver{% elif forloop.counter == 3 %}bronze{% else %}normal{% endif %}">
+                        {{ forloop.counter }}
+                    </div>
+                    <div class="ranking-avatar" style="background: linear-gradient(135deg, #06b6d4, #22d3ee);">
+                        {{ n.nucleo__sigla.0|upper }}
+                    </div>
+                    <div class="ranking-info">
+                        <div class="ranking-name">
+                            {% if n.nucleo__id %}
+                            <a href="{% url 'analytics:dashboard_nucleo' n.nucleo__id %}">
+                                {{ n.nucleo__nome }}
+                            </a>
+                            {% else %}
+                            {{ n.nucleo__nome }}
+                            {% endif %}
+                        </div>
+                        <div class="ranking-subtitle">{{ n.nucleo__sigla }}</div>
+                    </div>
+                    <div class="ranking-value">{{ n.total_concluidas }}</div>
+                </li>
+                {% empty %}
+                <li class="ranking-item" style="justify-content: center; color: var(--analytics-text-muted);">
+                    Nenhum dado disponível
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const COLORS = {
+        primary: '#3b82f6',
+        success: '#10b981',
+        warning: '#f59e0b',
+        danger: '#ef4444',
+        info: '#06b6d4',
+        muted: '#64748b'
+    };
+
+    // Gráfico de Status (Donut)
+    const ctxStatus = document.getElementById('chartStatus');
+    if (ctxStatus) {
+        new Chart(ctxStatus.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Concluídas', 'Em Andamento', 'Atrasadas', 'Novas', 'Canceladas'],
+                datasets: [{
+                    data: [
+                        {{ metricas.tarefas_concluidas|default:0 }},
+                        {{ metricas.tarefas_em_andamento|default:0 }},
+                        {{ metricas.tarefas_atrasadas|default:0 }},
+                        {{ metricas.tarefas_novas|default:0 }},
+                        {{ metricas.tarefas_canceladas|default:0 }}
+                    ],
+                    backgroundColor: [COLORS.success, COLORS.info, COLORS.danger, COLORS.muted, '#94a3b8'],
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, usePointStyle: true, font: { size: 12 } }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                }
+            }
+        });
+    }
+
+    // Gráfico por Núcleo
+    const ctxNucleos = document.getElementById('chartNucleos');
+    if (ctxNucleos) {
+        const nucleoLabels = [];
+        const nucleoData = [];
+        const nucleoColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+
+        {% for n in ranking_nucleos|slice:":6" %}
+        nucleoLabels.push("{{ n.nucleo__sigla }}");
+        nucleoData.push({{ n.total_concluidas }});
+        {% endfor %}
+
+        new Chart(ctxNucleos.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: nucleoLabels.length > 0 ? nucleoLabels : ['Sem dados'],
+                datasets: [{
+                    label: 'Tarefas Concluídas',
+                    data: nucleoData.length > 0 ? nucleoData : [0],
+                    backgroundColor: nucleoColors,
+                    borderRadius: 6,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                        ticks: { font: { size: 11 } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 } }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

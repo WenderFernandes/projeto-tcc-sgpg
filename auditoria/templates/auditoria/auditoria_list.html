@@ -1,0 +1,690 @@
+{% extends "base.html" %}
+
+{% block title %}Auditoria do Sistema - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+<li class="breadcrumb-item"><span class="breadcrumb-separator">/</span></li>
+<li class="breadcrumb-item active">Auditoria</li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Badge de ação */
+.badge-acao {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.badge-acao-login    { background: #d1fae5; color: #065f46; }
+.badge-acao-logout   { background: #fef3c7; color: #92400e; }
+.badge-acao-criacao  { background: #dbeafe; color: #1e40af; }
+.badge-acao-edicao   { background: #ede9fe; color: #5b21b6; }
+.badge-acao-exclusao { background: #fee2e2; color: #991b1b; }
+.badge-acao-consulta { background: var(--bg-secondary); color: var(--text-secondary); }
+.badge-acao-erro     { background: #fecaca; color: #7f1d1d; }
+
+[data-theme="dark"] .badge-acao-login    { background: #064e3b; color: #6ee7b7; }
+[data-theme="dark"] .badge-acao-logout   { background: #78350f; color: #fde68a; }
+[data-theme="dark"] .badge-acao-criacao  { background: #1e3a5f; color: #93c5fd; }
+[data-theme="dark"] .badge-acao-edicao   { background: #3b1f6e; color: #c4b5fd; }
+[data-theme="dark"] .badge-acao-exclusao { background: #7f1d1d; color: #fca5a5; }
+[data-theme="dark"] .badge-acao-consulta { background: var(--bg-tertiary, #334155); color: var(--text-muted, #cbd5e1); }
+[data-theme="dark"] .badge-acao-erro     { background: #7f1d1d; color: #fca5a5; }
+
+/* Modal Detalhes Auditoria */
+.auditoria-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.5); z-index: 1000;
+    display: none; align-items: center; justify-content: center;
+    backdrop-filter: blur(3px);
+}
+.auditoria-modal-overlay.active { display: flex; }
+.auditoria-modal {
+    background: var(--bg-primary, #ffffff);
+    width: 90%; max-width: 700px; max-height: 90vh;
+    border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    display: flex; flex-direction: column; overflow: hidden;
+}
+[data-theme="dark"] .auditoria-modal { background: var(--bg-primary, #1e293b); color: var(--text-primary, #f8fafc); }
+.auditoria-modal-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
+    display: flex; justify-content: space-between; align-items: center;
+}
+[data-theme="dark"] .auditoria-modal-header { border-bottom-color: rgba(255,255,255,0.1); }
+.auditoria-modal-header h3 { margin: 0; font-size: 1.25rem; }
+.btn-close-modal {
+    background: none; border: none; font-size: 1.5rem; cursor: pointer;
+    color: var(--text-muted); transition: color 0.2s;
+}
+.btn-close-modal:hover { color: var(--text-primary); }
+.auditoria-modal-body { padding: 1.5rem; overflow-y: auto; font-size: 0.9rem; }
+.auditoria-info-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;
+}
+.auditoria-info-item {
+    background: var(--bg-secondary, #f8fafc); padding: 0.75rem; border-radius: 6px;
+}
+[data-theme="dark"] .auditoria-info-item { background: rgba(255,255,255,0.05); }
+.auditoria-info-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.25rem; }
+[data-theme="dark"] .auditoria-info-label { color: #94a3b8; }
+.auditoria-info-value { font-weight: 500; word-break: break-word; }
+[data-theme="dark"] .auditoria-info-value { color: #e2e8f0; }
+
+/* Diff Viewer */
+.modulo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+/* Sortable */
+.sort-link {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    color: inherit; text-decoration: none; font-weight: 600;
+    transition: color 0.15s;
+}
+.sort-link:hover { color: var(--primary); text-decoration: none; }
+.sort-link.sort-active { color: var(--primary); }
+.sort-icon { font-size: 0.7rem; }
+.sort-icon-idle { opacity: 0.35; }
+
+/* Filtros */
+.filter-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr 1fr 1.5fr 1fr; /* 6 colunas para: Busca, Módulo, Ação, Núcleo, Usuário, Período */
+    gap: 0.75rem;
+    align-items: end;
+}
+@media (max-width: 1100px) {
+    .filter-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+@media (max-width: 680px) {
+    .filter-grid { grid-template-columns: 1fr; }
+}
+
+/* Texto de objeto */
+.objeto-texto {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+}
+
+.ip-chip {
+    font-family: monospace;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    background: var(--bg-secondary);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+/* Modal Detalhes Auditoria */
+.auditoria-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.5); z-index: 1000;
+    display: none; align-items: center; justify-content: center;
+    backdrop-filter: blur(3px);
+}
+.auditoria-modal-overlay.active { display: flex; }
+.auditoria-modal {
+    background: var(--bg-primary, #ffffff);
+    width: 90%; max-width: 700px; max-height: 90vh;
+    border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    display: flex; flex-direction: column; overflow: hidden;
+}
+[data-theme="dark"] .auditoria-modal { background: var(--bg-primary, #1e293b); }
+.auditoria-modal-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
+    display: flex; justify-content: space-between; align-items: center;
+}
+[data-theme="dark"] .auditoria-modal-header { border-bottom-color: rgba(255,255,255,0.1); }
+.auditoria-modal-header h3 { margin: 0; font-size: 1.25rem; }
+.btn-close-modal {
+    background: none; border: none; font-size: 1.5rem; cursor: pointer;
+    color: var(--text-muted); transition: color 0.2s;
+}
+.btn-close-modal:hover { color: var(--text-primary); }
+.auditoria-modal-body { padding: 1.5rem; overflow-y: auto; font-size: 0.9rem; }
+.auditoria-info-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;
+}
+.auditoria-info-item {
+    background: var(--bg-secondary, #f8fafc); padding: 0.75rem; border-radius: 6px;
+}
+[data-theme="dark"] .auditoria-info-item { background: rgba(255,255,255,0.05); }
+.auditoria-info-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.25rem; }
+[data-theme="dark"] .auditoria-info-label { color: #94a3b8; }
+.auditoria-info-value { font-weight: 500; word-break: break-word; font-size: 0.85rem; }
+[data-theme="dark"] .auditoria-info-value { color: #e2e8f0; }
+
+/* Diff Viewer */
+.diff-container { margin-top: 1rem; }
+.diff-title { font-weight: 600; margin-bottom: 0.5rem; font-size: 0.95rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.25rem; }
+.diff-item {
+    background: var(--bg-secondary); border-radius: 6px; padding: 1rem; margin-bottom: 1rem;
+}
+.diff-field-name { font-weight: 700; margin-bottom: 0.5rem; text-transform: capitalize; color: var(--primary); font-size: 0.85rem; }
+.diff-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.diff-antes, .diff-depois { padding: 0.5rem; border-radius: 4px; font-family: monospace; font-size: 0.75rem; white-space: pre-wrap; word-break: break-word; }
+.diff-antes { background: #fee2e2; border-left: 3px solid #ef4444; color: #7f1d1d; }
+.diff-depois { background: #d1fae5; border-left: 3px solid #10b981; color: #064e3b; }
+[data-theme="dark"] .diff-antes { background: #7f1d1d33; border-left: 3px solid #ef4444; color: #fca5a5; }
+[data-theme="dark"] .diff-depois { background: #064e3b33; border-left: 3px solid #10b981; color: #6ee7b7; }
+[data-theme="dark"] .diff-item { background: rgba(255,255,255,0.05); }
+[data-theme="dark"] .diff-title { border-bottom-color: rgba(255,255,255,0.1); }
+
+.param-item { display: flex; justify-content: space-between; padding: 0.5rem; border-bottom: 1px dashed var(--border-color); }
+.param-item:last-child { border-bottom: none; }
+.param-key { font-weight: 600; color: var(--text-secondary); }
+[data-theme="dark"] .param-key { color: #cbd5e1; }
+.param-value { font-family: monospace; background: var(--bg-primary); padding: 0.2rem 0.4rem; border-radius: 4px; }
+[data-theme="dark"] .param-value { background: rgba(0,0,0,0.3); color: #f8fafc; }
+[data-theme="dark"] .param-item { border-bottom-color: rgba(255,255,255,0.1); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div>
+        <h1 class="content-title">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: middle; margin-right: 0.4rem; color: var(--primary);">
+                <path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
+                <path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>
+            </svg>
+            Auditoria do Sistema
+        </h1>
+        <p class="content-subtitle">Registro completo de ações dos usuários — acesso restrito a administradores</p>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-body">
+        <form method="get" id="form-filtros">
+            <div class="filter-grid">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="q">Busca</label>
+                    <input type="text" id="q" name="q" class="form-control" placeholder="Usuário, descrição, IP, objeto..." value="{{ busca }}">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="modulo">Módulo</label>
+                    <select id="modulo" name="modulo" class="form-control">
+                        <option value="">Todos</option>
+                        {% for val, label in modulo_choices %}
+                        <option value="{{ val }}" {% if modulo_filtro == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="acao">Ação</label>
+                    <select id="acao" name="acao" class="form-control">
+                        <option value="">Todas</option>
+                        {% for val, label in acao_choices %}
+                        <option value="{{ val }}" {% if acao_filtro == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="nucleo">Núcleo</label>
+                    <select id="nucleo" name="nucleo" class="form-control">
+                        <option value="">Todos</option>
+                        {% for n in nucleos %}
+                        <option value="{{ n.id }}" {% if nucleo_filtro == n.id|stringformat:"s" %}selected{% endif %}>{{ n.sigla }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="usuario">Usuário</label>
+                    <select id="usuario" name="usuario" class="form-control">
+                        <option value="">Todos</option>
+                        {% for u in usuarios %}
+                        <option value="{{ u.id }}" {% if usuario_filtro == u.id|stringformat:"s" %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="periodo">Período</label>
+                    <select id="periodo" name="periodo" class="form-control" onchange="toggleDateInputs(this.value)">
+                        {% for val, label in periodo_choices %}
+                        <option value="{{ val }}" {% if periodo == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 1rem; margin-top: 1rem; align-items: flex-end; justify-content: space-between;">
+                <!-- Datas Personalizadas -->
+                <div style="display: flex; gap: 1rem;">
+                    <div class="form-group" id="wrap-data-inicio" style="margin-bottom: 0; {% if periodo != 'personalizado' %}display: none;{% endif %}">
+                        <label class="form-label" for="data_inicio">De</label>
+                        <input type="date" id="data_inicio" name="data_inicio" class="form-control" value="{{ data_inicio }}">
+                    </div>
+                    <div class="form-group" id="wrap-data-fim" style="margin-bottom: 0; {% if periodo != 'personalizado' %}display: none;{% endif %}">
+                        <label class="form-label" for="data_fim">Até</label>
+                        <input type="date" id="data_fim" name="data_fim" class="form-control" value="{{ data_fim }}">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 0.5rem;">
+                    <button type="submit" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                        </svg>
+                        Filtrar
+                    </button>
+                    {% if busca or modulo_filtro or acao_filtro or usuario_filtro or nucleo_filtro or periodo != 'ultimos_30_dias' %}
+                    <a href="{% url 'auditoria:list' %}" class="btn btn-outline" title="Limpar filtros">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/>
+                        </svg>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabela -->
+<div class="card">
+    <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+        <h2 class="card-title">
+            Registros
+            {% if busca or modulo_filtro or acao_filtro or usuario_filtro or data_inicio or data_fim %}
+                filtrados
+            {% endif %}
+            ({{ page_obj.paginator.count }})
+        </h2>
+        {% if page_obj.paginator.count > 0 %}
+        <span style="font-size: 0.8125rem; color: var(--text-muted);">
+            Exibindo {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }}
+        </span>
+        {% endif %}
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if registros %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width: 155px; white-space: nowrap;">
+                            {% if sort_param == "data_hora" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='data_hora' direction='desc' page=1 %}" class="sort-link sort-active">Data/Hora <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='data_hora' direction='asc' page=1 %}" class="sort-link sort-active">Data/Hora <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='data_hora' direction='desc' page=1 %}" class="sort-link">Data/Hora <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+                        <th style="white-space: nowrap;">
+                            {% if sort_param == "usuario" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='usuario' direction='desc' page=1 %}" class="sort-link sort-active">Usuário <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='usuario' direction='asc' page=1 %}" class="sort-link sort-active">Usuário <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='usuario' direction='asc' page=1 %}" class="sort-link">Usuário <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+                        <th style="width: 110px; white-space: nowrap;">
+                            {% if sort_param == "acao" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='acao' direction='desc' page=1 %}" class="sort-link sort-active">Ação <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='acao' direction='asc' page=1 %}" class="sort-link sort-active">Ação <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='acao' direction='asc' page=1 %}" class="sort-link">Ação <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+                        <th style="width: 110px; white-space: nowrap;">
+                            {% if sort_param == "modulo" %}
+                                {% if direction == "asc" %}
+                                    <a href="{% querystring sort='modulo' direction='desc' page=1 %}" class="sort-link sort-active">Módulo <span class="sort-icon">&#9650;</span></a>
+                                {% else %}
+                                    <a href="{% querystring sort='modulo' direction='asc' page=1 %}" class="sort-link sort-active">Módulo <span class="sort-icon">&#9660;</span></a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% querystring sort='modulo' direction='asc' page=1 %}" class="sort-link">Módulo <span class="sort-icon sort-icon-idle">&#8597;</span></a>
+                            {% endif %}
+                        </th>
+                        <th>Descrição</th>
+                        <th style="width: 200px;">Objeto</th>
+                        <th style="width: 130px; white-space: nowrap;">IP</th>
+                        <th style="width: 50px; text-align: center;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reg in registros %}
+                    <tr>
+                        <td style="white-space: nowrap; font-size: 0.8125rem; color: var(--text-secondary);">
+                            {{ reg.data_hora|date:"d/m/Y" }}<br>
+                            <span style="color: var(--text-muted);">{{ reg.data_hora|date:"H:i:s" }}</span>
+                        </td>
+                        <td style="font-size: 0.875rem;">
+                            <span title="{{ reg.usuario_texto }}">{{ reg.usuario_texto|truncatechars:40 }}</span>
+                        </td>
+                        <td>
+                            {% with a=reg.acao %}
+                            {% if a == "LOGIN" %}
+                                <span class="badge-acao badge-acao-login">🔑 Login</span>
+                            {% elif a == "LOGOUT" %}
+                                <span class="badge-acao badge-acao-logout">🚪 Logout</span>
+                            {% elif a == "CRIACAO" %}
+                                <span class="badge-acao badge-acao-criacao">✚ Criação</span>
+                            {% elif a == "EDICAO" %}
+                                <span class="badge-acao badge-acao-edicao">✎ Edição</span>
+                            {% elif a == "EXCLUSAO" %}
+                                <span class="badge-acao badge-acao-exclusao">✕ Exclusão</span>
+                            {% elif a == "CONSULTA" %}
+                                <span class="badge-acao badge-acao-consulta">👁 Consulta</span>
+                            {% else %}
+                                <span class="badge-acao badge-acao-erro">⚠ {{ reg.get_acao_display }}</span>
+                            {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td style="font-size: 0.8125rem; color: var(--text-secondary);">
+                            {{ reg.get_modulo_display }}
+                        </td>
+                        <td style="font-size: 0.875rem; color: var(--text-primary);">
+                            {{ reg.descricao }}
+                        </td>
+                        <td>
+                            {% if reg.objeto_tipo %}
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.1rem;">{{ reg.objeto_tipo }}{% if reg.objeto_id %} #{{ reg.objeto_id }}{% endif %}</div>
+                            {% endif %}
+                            {% if reg.objeto_repr %}
+                            <div class="objeto-texto" title="{{ reg.objeto_repr }}">{{ reg.objeto_repr|truncatechars:50 }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if reg.ip %}
+                            <span class="ip-chip">{{ reg.ip }}</span>
+                            {% else %}
+                            <span style="color: var(--text-muted);">—</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: center;">
+                            <button type="button" class="btn btn-sm btn-outline btn-detalhes" 
+                                    title="Ver Detalhes"
+                                    data-id="{{ reg.id }}"
+                                    data-data="{{ reg.data_hora|date:'d/m/Y H:i:s' }}"
+                                    data-usuario="{{ reg.usuario_texto|escape }}"
+                                    data-acao="{{ reg.get_acao_display|escape }}"
+                                    data-modulo="{{ reg.get_modulo_display|escape }}"
+                                    data-descricao="{{ reg.descricao|escape }}"
+                                    data-objeto-tipo="{{ reg.objeto_tipo|escape }}"
+                                    data-objeto-repr="{{ reg.objeto_repr|escape }}"
+                                    data-ip="{{ reg.ip|default:'—' }}"
+                                    data-ua="{{ reg.user_agent|escape }}"
+                                    data-extras="{{ reg.dados_extras_json|escape }}"
+                                    onclick="abrirModalDetalhes(this)">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
+                                    <path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginação -->
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; border-top: 1px solid var(--border-color, #e5e7eb); flex-wrap: wrap; gap: 0.5rem;">
+            <span style="font-size: 0.8125rem; color: var(--text-muted);">
+                Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+            </span>
+            <div style="display: flex; gap: 0.25rem;">
+                {% if page_obj.has_previous %}
+                <a href="{% querystring page=1 %}" class="btn btn-outline btn-sm" title="Primeira">&#171;</a>
+                <a href="{% querystring page=page_obj.previous_page_number %}" class="btn btn-outline btn-sm" title="Anterior">&#8249;</a>
+                {% else %}
+                <span class="btn btn-outline btn-sm" style="opacity:.4;cursor:default;">&#171;</span>
+                <span class="btn btn-outline btn-sm" style="opacity:.4;cursor:default;">&#8249;</span>
+                {% endif %}
+                <span class="btn btn-primary btn-sm" style="cursor:default;min-width:2.5rem;">{{ page_obj.number }}</span>
+                {% if page_obj.has_next %}
+                <a href="{% querystring page=page_obj.next_page_number %}" class="btn btn-outline btn-sm" title="Próxima">&#8250;</a>
+                <a href="{% querystring page=page_obj.paginator.num_pages %}" class="btn btn-outline btn-sm" title="Última">&#187;</a>
+                {% else %}
+                <span class="btn btn-outline btn-sm" style="opacity:.4;cursor:default;">&#8250;</span>
+                <span class="btn btn-outline btn-sm" style="opacity:.4;cursor:default;">&#187;</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div style="padding: 3rem; text-align: center; color: var(--text-secondary);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" style="opacity:.25; margin-bottom:1rem;" viewBox="0 0 16 16">
+                <path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
+                <path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>
+            </svg>
+            <p style="font-size: 1.125rem; margin-bottom: .5rem;">Nenhum registro encontrado</p>
+            <p style="font-size: .875rem;">
+                {% if busca or modulo_filtro or acao_filtro or usuario_filtro or data_inicio or data_fim %}
+                    Tente ajustar os filtros aplicados.
+                {% else %}
+                    Os registros de auditoria aparecerão aqui assim que houver atividade no sistema.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal de Detalhes -->
+<div id="modalDetalhes" class="auditoria-modal-overlay" onclick="if(event.target === this) fecharModalDetalhes()">
+    <div class="auditoria-modal">
+        <div class="auditoria-modal-header">
+            <h3>Detalhes do Registro</h3>
+            <button class="btn-close-modal" onclick="fecharModalDetalhes()">&times;</button>
+        </div>
+        <div class="auditoria-modal-body">
+            <div class="auditoria-info-grid">
+                <div class="auditoria-info-item">
+                    <div class="auditoria-info-label">Data/Hora</div>
+                    <div class="auditoria-info-value" id="modal-data"></div>
+                </div>
+                <div class="auditoria-info-item">
+                    <div class="auditoria-info-label">Usuário</div>
+                    <div class="auditoria-info-value" id="modal-usuario"></div>
+                </div>
+                <div class="auditoria-info-item">
+                    <div class="auditoria-info-label">Ação / Módulo</div>
+                    <div class="auditoria-info-value"><span id="modal-acao"></span> em <span id="modal-modulo"></span></div>
+                </div>
+                <div class="auditoria-info-item">
+                    <div class="auditoria-info-label">Endereço IP</div>
+                    <div class="auditoria-info-value" id="modal-ip"></div>
+                </div>
+                <div class="auditoria-info-item" style="grid-column: 1 / -1;">
+                    <div class="auditoria-info-label">Descrição</div>
+                    <div class="auditoria-info-value" id="modal-descricao"></div>
+                </div>
+                <div class="auditoria-info-item" style="grid-column: 1 / -1;">
+                    <div class="auditoria-info-label">Objeto Afetado</div>
+                    <div class="auditoria-info-value" id="modal-objeto"></div>
+                </div>
+                <div class="auditoria-info-item" style="grid-column: 1 / -1;">
+                    <div class="auditoria-info-label">User-Agent</div>
+                    <div class="auditoria-info-value" id="modal-ua" style="font-size: 0.8rem; color: var(--text-muted);"></div>
+                </div>
+            </div>
+
+            <div id="modal-extras-container"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleDateInputs(periodo) {
+    const wrapInicio = document.getElementById('wrap-data-inicio');
+    const wrapFim = document.getElementById('wrap-data-fim');
+    if (periodo === 'personalizado') {
+        wrapInicio.style.display = '';
+        wrapFim.style.display = '';
+    } else {
+        wrapInicio.style.display = 'none';
+        wrapFim.style.display = 'none';
+        document.getElementById('data_inicio').value = '';
+        document.getElementById('data_fim').value = '';
+    }
+}
+
+function abrirModalDetalhes(btnElement) {
+    const data = {
+        data: btnElement.getAttribute('data-data'),
+        usuario: btnElement.getAttribute('data-usuario'),
+        acao: btnElement.getAttribute('data-acao'),
+        modulo: btnElement.getAttribute('data-modulo'),
+        descricao: btnElement.getAttribute('data-descricao'),
+        objeto_tipo: btnElement.getAttribute('data-objeto-tipo'),
+        objeto_repr: btnElement.getAttribute('data-objeto-repr'),
+        ip: btnElement.getAttribute('data-ip'),
+        user_agent: btnElement.getAttribute('data-ua'),
+    };
+    
+    let extrasObj = null;
+    try {
+        const extrasRaw = btnElement.getAttribute('data-extras');
+        if (extrasRaw && extrasRaw !== "{}") {
+            extrasObj = JSON.parse(extrasRaw);
+        }
+    } catch (e) {
+        console.error("Erro ao fazer parse dos dados extras:", e);
+    }
+    
+    document.getElementById('modal-data').innerText = data.data;
+    document.getElementById('modal-usuario').innerText = data.usuario;
+    document.getElementById('modal-acao').innerText = data.acao;
+    document.getElementById('modal-modulo').innerText = data.modulo;
+    document.getElementById('modal-descricao').innerText = data.descricao;
+    document.getElementById('modal-ip').innerText = data.ip;
+    document.getElementById('modal-ua').innerText = data.user_agent || "Desconhecido";
+    
+    let objetoStr = "Nenhum";
+    if (data.objeto_tipo) {
+        objetoStr = data.objeto_tipo;
+        if (data.objeto_repr) {
+            objetoStr += " — " + data.objeto_repr;
+        }
+    }
+    document.getElementById('modal-objeto').innerText = objetoStr;
+
+    // Renderizar dados extras (mudanças ou parâmetros)
+    const container = document.getElementById('modal-extras-container');
+    container.innerHTML = '';
+
+    if (extrasObj) {
+        // Se houver mudanças (Edição)
+        if (extrasObj.mudancas) {
+            let html = '<div class="diff-container"><div class="diff-title">Campos Alterados</div>';
+            for (const [campo, valores] of Object.entries(extrasObj.mudancas)) {
+                html += `
+                    <div class="diff-item">
+                        <div class="diff-field-name">${campo.replace(/_/g, ' ')}</div>
+                        <div class="diff-compare">
+                            <div class="diff-antes"><strong>Antes:</strong><br>${valores.antes || '<em>(vazio)</em>'}</div>
+                            <div class="diff-depois"><strong>Depois:</strong><br>${valores.depois || '<em>(vazio)</em>'}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        // Se houver parâmetros de pesquisa (Consulta/Pesquisa)
+        else if (extrasObj.parametros) {
+            let html = '<div class="diff-container"><div class="diff-title">Parâmetros de Pesquisa</div><div class="auditoria-info-item" style="padding:0;">';
+            for (const [chave, valor] of Object.entries(extrasObj.parametros)) {
+                html += `
+                    <div class="param-item">
+                        <span class="param-key">${chave}</span>
+                        <span class="param-value">${valor}</span>
+                    </div>
+                `;
+            }
+            html += '</div></div>';
+            container.innerHTML = html;
+        }
+        // Informações ricas do objeto (tarefa, núcleo, usuário, etc.)
+        else {
+            // Labels amigáveis para as chaves conhecidas
+            const labels = {
+                tarefa_id:   'ID da Tarefa',
+                titulo:      'Título',
+                status:      'Status',
+                criado_por:  'Criado por',
+                responsavel: 'Responsável',
+                nucleo:      'Núcleo',
+                categoria:   'Categoria',
+                escopo:      'Escopo',
+                tipo:        'Tipo',
+                pk:          'ID',
+                usuario_id:  'ID do Usuário',
+                nucleo_id:   'ID do Núcleo',
+                categoria_id:'ID da Categoria',
+                comentario_id: 'ID do Comentário',
+                filtros:     'Filtros aplicados',
+            };
+            const ignorar = new Set(['comentario_id']); // campos que não precisam de seção própria quando já estão na descrição
+            let html = '<div class="diff-container"><div class="diff-title">Informações do Objeto</div><div class="auditoria-info-item" style="padding:0;">';
+            let temConteudo = false;
+            for (const [chave, valor] of Object.entries(extrasObj)) {
+                if (valor === null || valor === undefined || valor === '') continue;
+                if (ignorar.has(chave)) continue;
+                const label = labels[chave] || chave.replace(/_/g, ' ');
+                const valorStr = typeof valor === 'object' ? JSON.stringify(valor, null, 2) : valor;
+                html += `
+                    <div class="param-item">
+                        <span class="param-key">${label}</span>
+                        <span class="param-value">${valorStr}</span>
+                    </div>
+                `;
+                temConteudo = true;
+            }
+            html += '</div></div>';
+            if (temConteudo) container.innerHTML = html;
+        }
+    }
+
+    document.getElementById('modalDetalhes').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function fecharModalDetalhes() {
+    document.getElementById('modalDetalhes').classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+// Fechar com ESC
+document.addEventListener('keydown', function(event) {
+    if (event.key === "Escape") {
+        fecharModalDetalhes();
+    }
+});
+</script>
+{% endblock %}

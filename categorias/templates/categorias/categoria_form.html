@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+    <a href="{% url 'home' %}">Início</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item">
+    <a href="{% url 'categorias:list' %}">Categorias</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item active">
+    {% if action == 'create' %}Nova{% else %}Editar{% endif %}
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1 class="content-title">{{ title }}</h1>
+    <p class="content-subtitle">
+        {% if action == 'create' %}
+            Preencha os campos abaixo para criar uma nova categoria de tarefa
+        {% else %}
+            Atualize as informações da categoria
+        {% endif %}
+    </p>
+</div>
+
+<div style="max-width: 800px;">
+    <div class="card">
+        <div class="card-body">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+                
+                <div class="form-group">
+                    <label for="{{ form.nome.id_for_label }}" class="form-label">
+                        {{ form.nome.label }}
+                        <span style="color: var(--danger);">*</span>
+                    </label>
+                    {{ form.nome }}
+                    {% if form.nome.help_text %}
+                    <small class="form-text">{{ form.nome.help_text }}</small>
+                    {% endif %}
+                    {% if form.nome.errors %}
+                    <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                        {{ form.nome.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="{{ form.descricao.id_for_label }}" class="form-label">
+                        {{ form.descricao.label }}
+                    </label>
+                    {{ form.descricao }}
+                    {% if form.descricao.help_text %}
+                    <small class="form-text">{{ form.descricao.help_text }}</small>
+                    {% endif %}
+                    {% if form.descricao.errors %}
+                    <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                        {{ form.descricao.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+                    <div class="form-group">
+                        <label for="{{ form.cor.id_for_label }}" class="form-label">
+                            {{ form.cor.label }}
+                        </label>
+                        {{ form.cor }}
+                        {% if form.cor.help_text %}
+                        <small class="form-text">{{ form.cor.help_text }}</small>
+                        {% endif %}
+                        {% if form.cor.errors %}
+                        <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                            {{ form.cor.errors }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" style="display: block; margin-bottom: 0.5rem;">Status</label>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0;">
+                            {{ form.ativo }}
+                            <label for="{{ form.ativo.id_for_label }}" style="margin: 0; cursor: pointer;">
+                                {{ form.ativo.label }}
+                            </label>
+                        </div>
+                        {% if form.ativo.help_text %}
+                        <small class="form-text">{{ form.ativo.help_text }}</small>
+                        {% endif %}
+                        {% if form.ativo.errors %}
+                        <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                            {{ form.ativo.errors }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 0.75rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+                    <button type="submit" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+                        </svg>
+                        {% if action == 'create' %}Criar Categoria{% else %}Salvar Alterações{% endif %}
+                    </button>
+                    <a href="{% url 'categorias:list' %}" class="btn btn-outline">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    {% if action == 'update' %}
+    <div class="alert alert-info" style="margin-top: 1.5rem;">
+        <strong>Informação:</strong> Esta categoria foi criada em {{ categoria.created_at|date:"d/m/Y às H:i" }}
+        {% if categoria.updated_at != categoria.created_at %}
+        e atualizada pela última vez em {{ categoria.updated_at|date:"d/m/Y às H:i" }}.
+        {% else %}
+        e ainda não foi atualizada.
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,866 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tarefa.titulo }} - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+    <a href="{% url 'home' %}">Início</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item">
+    <a href="{% url 'tarefas:list' %}">Tarefas</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item active">{{ tarefa.titulo|truncatewords:5 }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem;">
+        <div style="flex: 1;">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
+                <h1 class="content-title" style="margin: 0;">{{ tarefa.titulo }}</h1>
+                {% if tarefa.status == 'NOVA' %}
+                    <span class="badge" style="background-color: #6c757d; color: white;">Nova</span>
+                {% elif tarefa.status == 'EM_ANDAMENTO' %}
+                    <span class="badge" style="background-color: #0dcaf0; color: white;">Em Andamento</span>
+                {% elif tarefa.status == 'CONCLUIDA' %}
+                    <span class="badge badge-success">Concluída</span>
+                {% elif tarefa.status == 'CANCELADA' %}
+                    <span class="badge" style="background-color: #6c757d; color: white;">Cancelada</span>
+                {% elif tarefa.status == 'ATRASADA' %}
+                    <span class="badge badge-danger">Atrasada</span>
+                {% endif %}
+            </div>
+            <p class="content-subtitle">
+                Categoria: {{ tarefa.categoria.nome }} • Núcleo: {{ tarefa.nucleo.nome }}
+            </p>
+        </div>
+        
+        <!-- Botões de Ação -->
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+            {% if pode_iniciar %}
+            <form method="post" action="{% url 'tarefas:iniciar' tarefa.pk %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="button" class="btn btn-primary" onclick="confirmarIniciar({{ tarefa.pk }})">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/>
+                    </svg>
+                    Iniciar
+                </button>
+            </form>
+            {% endif %}
+            
+            {% if pode_concluir and not tarefa.esta_concluida %}
+            <form method="post" action="{% url 'tarefas:concluir' tarefa.pk %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="button" class="btn btn-success" onclick="confirmarConcluir({{ tarefa.pk }})">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+                    </svg>
+                    Concluir
+                </button>
+            </form>
+            {% endif %}
+            
+            {% if pode_reabrir %}
+            <form method="post" action="{% url 'tarefas:reabrir' tarefa.pk %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="button" class="btn btn-warning" onclick="confirmarReabrir({{ tarefa.pk }})">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/>
+                        <path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/>
+                    </svg>
+                    Reabrir
+                </button>
+            </form>
+            {% endif %}
+            
+            {% if pode_editar and not tarefa.esta_concluida %}
+            <a href="{% url 'tarefas:update' tarefa.pk %}" class="btn btn-outline">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
+                </svg>
+                Editar
+            </a>
+            {% endif %}
+            
+            {% if pode_deletar and not tarefa.esta_concluida %}
+            <a href="{% url 'tarefas:delete' tarefa.pk %}" class="btn btn-danger">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                    <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                </svg>
+                Excluir
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Alert Banner para Aceite de Tarefa -->
+{% if precisa_aceitar %}
+<div class="alert alert-warning" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding: 1rem 1.5rem; border-left: 4px solid #ffc107;">
+    <div style="flex: 1; min-width: 200px;">
+        <div>
+            <strong>Você precisa aceitar ou recusar esta tarefa</strong>
+            <p style="margin: 0.25rem 0 0 0; font-size: 0.875rem; opacity: 0.9;">Revise os detalhes e aceite a tarefa antes de iniciar ou concluir sua execução.</p>
+        </div>
+    </div>
+    <div style="display: flex; gap: 0.5rem; flex-shrink: 0;">
+        <button onclick="aceitarTarefa()" class="btn btn-success" style="min-width: 100px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 0.25rem;">
+                <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+            </svg>
+            Aceitar
+        </button>
+        <button onclick="recusarTarefa()" class="btn btn-danger" style="min-width: 100px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 0.25rem;">
+                <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/>
+            </svg>
+            Recusar
+        </button>
+    </div>
+</div>
+{% endif %}
+
+{% if tarefa.esta_concluida %}
+<p class="form-text" style="margin-bottom: 1.5rem;">
+    Edição bloqueada. Somente usuários autorizados podem reabrir esta tarefa.
+</p>
+{% endif %}
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+    <!-- Coluna Principal -->
+    <div>
+        <!-- Descrição -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <h2 class="card-title">Descrição</h2>
+            </div>
+            <div class="card-body">
+                <div style="white-space: pre-wrap; line-height: 1.6;">{{ tarefa.descricao }}</div>
+            </div>
+        </div>
+
+        <!-- Observações -->
+        {% if tarefa.observacoes %}
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <h2 class="card-title">Observações</h2>
+            </div>
+            <div class="card-body">
+                <div style="white-space: pre-wrap; line-height: 1.6; color: var(--text-secondary);">{{ tarefa.observacoes }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Comentários -->
+        <div class="card">
+            <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
+                <h2 class="card-title" style="margin: 0;">Comentários ({{ total_comentarios }})</h2>
+                <!-- Ordenação dos comentários -->
+                {% if total_comentarios > 1 %}
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="font-size: 0.8125rem; color: var(--text-secondary);">Ordenar:</span>
+                    <a href="?ordem=recentes" 
+                       class="btn btn-sm {% if ordem_comentarios == 'recentes' %}btn-primary{% else %}btn-outline{% endif %}"
+                       style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                        Recentes
+                    </a>
+                    <a href="?ordem=antigos" 
+                       class="btn btn-sm {% if ordem_comentarios == 'antigos' %}btn-primary{% else %}btn-outline{% endif %}"
+                       style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                        Antigos
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <!-- Novo Comentário -->
+                {% if pode_comentar %}
+                <form method="post" style="margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border);">
+                    {% csrf_token %}
+                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                        <label for="{{ form_comentario.texto.id_for_label }}" class="form-label">Adicionar comentário</label>
+                        {{ form_comentario.texto }}
+                        {% if form_comentario.texto.errors %}
+                        <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                            {{ form_comentario.texto.errors }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.037a.5.5 0 0 1 .54.11ZM6.636 10.07l2.761 4.338L14.13 2.576 6.636 10.07Zm6.787-8.201L1.591 6.602l4.339 2.76 7.494-7.493Z"/>
+                        </svg>
+                        Enviar
+                    </button>
+                </form>
+                {% else %}
+                <div style="padding: 1rem; background-color: var(--bg-hover); border-radius: 6px; text-align: center; color: var(--text-secondary); margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" style="opacity: 0.5; margin-bottom: 0.5rem;" viewBox="0 0 16 16">
+                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                        <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/>
+                    </svg>
+                    <p style="font-size: 0.875rem; margin: 0;">{{ tarefa.motivo_bloqueio_comentario }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Lista de Comentários -->
+                {% if comentarios %}
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    {% for comentario in comentarios %}
+                    <div id="comentario-{{ comentario.pk }}" style="display: flex; gap: 1rem; padding: 1rem; background-color: var(--bg-hover); border-radius: 6px;">
+                        <div style="flex-shrink: 0;">
+                            <div style="width: 40px; height: 40px; border-radius: 50%; background-color: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; overflow: hidden;">
+                                {% if comentario.usuario.foto_url %}
+                                    <img src="{{ comentario.usuario.foto_url }}" alt="{{ comentario.usuario.get_full_name }}"
+                                         style="width: 100%; height: 100%; object-fit: cover;"
+                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <span style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">
+                                        {% if comentario.usuario.first_name %}{{ comentario.usuario.first_name.0|upper }}{% else %}{{ comentario.usuario.username.0|upper }}{% endif %}
+                                    </span>
+                                {% else %}
+                                    {% if comentario.usuario.first_name %}
+                                        {{ comentario.usuario.first_name.0|upper }}
+                                    {% else %}
+                                        {{ comentario.usuario.username.0|upper }}
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                                <div>
+                                    <span style="font-weight: 600;">{{ comentario.usuario.get_full_name|default:comentario.usuario.username }}</span>
+                                    <span style="color: var(--text-muted); font-size: 0.8125rem; margin-left: 0.5rem;">
+                                        {{ comentario.criado_em|date:"d/m/Y H:i" }}
+                                        {% if comentario.editado_em %}
+                                            <span style="font-style: italic;">(editado)</span>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <!-- Ações do comentário -->
+                                {% if not tarefa.esta_concluida %}
+                                <div style="display: flex; gap: 0.5rem;">
+                                    {% if comentario.pode_ser_editado_por == True or request.user == comentario.usuario or request.user.is_superuser or request.user.is_system_admin %}
+                                    <button type="button" 
+                                            class="btn-icon" 
+                                            onclick="toggleEditComentario({{ comentario.pk }})"
+                                            title="Editar comentário"
+                                            style="padding: 0.25rem; background: none; border: none; cursor: pointer; color: var(--text-secondary); border-radius: 4px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
+                                        </svg>
+                                    </button>
+                                    <form method="post" action="{% url 'tarefas:comentario_excluir' comentario.pk %}" style="margin: 0; display: inline;">
+                                        {% csrf_token %}
+                                        <button type="button" 
+                                                class="btn-icon" 
+                                                title="Excluir comentário"
+                                                onclick="confirmarExcluirComentario({{ comentario.pk }})"
+                                                style="padding: 0.25rem; background: none; border: none; cursor: pointer; color: var(--text-secondary); border-radius: 4px;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                                <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                                                <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <!-- Texto do comentário (modo visualização) -->
+                            <div id="texto-{{ comentario.pk }}" style="white-space: pre-wrap; line-height: 1.5;">{{ comentario.texto }}</div>
+                            <!-- Formulário de edição (oculto por padrão) -->
+                            <form id="form-edit-{{ comentario.pk }}" method="post" action="{% url 'tarefas:comentario_editar' comentario.pk %}" style="display: none; margin-top: 0.5rem;">
+                                {% csrf_token %}
+                                <textarea name="texto" class="form-control" rows="3" style="margin-bottom: 0.5rem;">{{ comentario.texto }}</textarea>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <button type="submit" class="btn btn-primary btn-sm">Salvar</button>
+                                    <button type="button" class="btn btn-outline btn-sm" onclick="toggleEditComentario({{ comentario.pk }})">Cancelar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Paginação de comentários -->
+                {% if comentarios.has_other_pages %}
+                <nav style="margin-top: 1.5rem; display: flex; justify-content: center;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        {% if comentarios.has_previous %}
+                        <a href="?ordem={{ ordem_comentarios }}&pagina={{ comentarios.previous_page_number }}" 
+                           class="btn btn-sm btn-outline" style="padding: 0.25rem 0.5rem;">
+                            &laquo; Anterior
+                        </a>
+                        {% endif %}
+                        
+                        <span style="font-size: 0.875rem; color: var(--text-secondary); padding: 0 0.5rem;">
+                            Página {{ comentarios.number }} de {{ comentarios.paginator.num_pages }}
+                        </span>
+                        
+                        {% if comentarios.has_next %}
+                        <a href="?ordem={{ ordem_comentarios }}&pagina={{ comentarios.next_page_number }}" 
+                           class="btn btn-sm btn-outline" style="padding: 0.25rem 0.5rem;">
+                            Próxima &raquo;
+                        </a>
+                        {% endif %}
+                    </div>
+                </nav>
+                {% endif %}
+                
+                {% elif pode_comentar %}
+                <div style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" style="opacity: 0.3; margin-bottom: 0.5rem;" viewBox="0 0 16 16">
+                        <path d="M2.678 11.894a1 1 0 0 1 .287.801 10.97 10.97 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-.893a1 1 0 0 1 .71-.074A8.06 8.06 0 0 0 8 14c3.996 0 7-2.807 7-6 0-3.192-3.004-6-7-6S1 4.808 1 8c0 1.468.617 2.83 1.678 3.894zm-.493 3.905a21.682 21.682 0 0 1-.713.129c-.2.032-.352-.176-.273-.362a9.68 9.68 0 0 0 .244-.637l.003-.01c.248-.72.45-1.548.524-2.319C.743 11.37 0 9.76 0 8c0-3.866 3.582-7 8-7s8 3.134 8 7-3.582 7-8 7a9.06 9.06 0 0 1-2.347-.306c-.52.263-1.639.742-3.468 1.105z"/>
+                    </svg>
+                    <p style="font-size: 0.875rem; margin: 0;">Nenhum comentário ainda. Seja o primeiro!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+        <!-- Informações Principais -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <h2 class="card-title">Informações</h2>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <!-- Prioridade -->
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Prioridade</div>
+                        <div>
+                            {% if tarefa.prioridade == 'BAIXA' %}
+                                <span class="badge" style="background-color: #0dcaf0; color: white;">Baixa</span>
+                            {% elif tarefa.prioridade == 'MEDIA' %}
+                                <span class="badge badge-primary">Média</span>
+                            {% elif tarefa.prioridade == 'ALTA' %}
+                                <span class="badge badge-warning">Alta</span>
+                            {% elif tarefa.prioridade == 'URGENTE' %}
+                                <span class="badge badge-danger">Urgente</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Responsável -->
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">Responsável</div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <div style="width: 32px; height: 32px; border-radius: 50%; background-color: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.875rem; overflow: hidden;">
+                                {% if tarefa.responsavel.foto_url %}
+                                    <img src="{{ tarefa.responsavel.foto_url }}" alt="{{ tarefa.responsavel.get_full_name }}"
+                                         style="width: 100%; height: 100%; object-fit: cover;"
+                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <span style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">
+                                        {% if tarefa.responsavel.first_name %}{{ tarefa.responsavel.first_name.0|upper }}{% else %}{{ tarefa.responsavel.username.0|upper }}{% endif %}
+                                    </span>
+                                {% else %}
+                                    {% if tarefa.responsavel.first_name %}
+                                        {{ tarefa.responsavel.first_name.0|upper }}
+                                    {% else %}
+                                        {{ tarefa.responsavel.username.0|upper }}
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                            <div>
+                                <div style="font-weight: 500;">{{ tarefa.responsavel.get_full_name|default:tarefa.responsavel.username }}</div>
+                                <div style="font-size: 0.8125rem; color: var(--text-secondary);">{{ tarefa.responsavel.get_papel_display }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Participantes -->
+                    {% if participantes %}
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">Participantes ({{ participantes.count }})</div>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            {% for participante in participantes %}
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="width: 24px; height: 24px; border-radius: 50%; background-color: var(--secondary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.75rem; overflow: hidden;">
+                                    {% if participante.foto_url %}
+                                        <img src="{{ participante.foto_url }}" alt="{{ participante.get_full_name }}"
+                                             style="width: 100%; height: 100%; object-fit: cover;"
+                                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">
+                                            {% if participante.first_name %}{{ participante.first_name.0|upper }}{% else %}{{ participante.username.0|upper }}{% endif %}
+                                        </span>
+                                    {% else %}
+                                        {% if participante.first_name %}
+                                            {{ participante.first_name.0|upper }}
+                                        {% else %}
+                                            {{ participante.username.0|upper }}
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                                <span style="font-size: 0.875rem;">{{ participante.get_full_name|default:participante.username }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Datas -->
+                    <div style="padding-top: 1rem; border-top: 1px solid var(--border);">
+                        {% if tarefa.data_inicio %}
+                        <div style="margin-bottom: 0.75rem;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Início</div>
+                            <div style="font-size: 0.875rem;">{{ tarefa.data_inicio|date:"d/m/Y" }}</div>
+                        </div>
+                        {% endif %}
+
+                        {% if tarefa.data_inicio_real %}
+                        <div style="margin-bottom: 0.75rem;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Início Real</div>
+                            <div style="font-size: 0.875rem; color: var(--primary); font-weight: 600;">{{ tarefa.data_inicio_real|date:"d/m/Y H:i" }}</div>
+                            {% if tarefa.usuario_que_iniciou %}
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                Iniciado por {{ tarefa.usuario_que_iniciou.get_full_name|default:tarefa.usuario_que_iniciou.username }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        {% if tarefa.prazo %}
+                        <div style="margin-bottom: 0.75rem;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Prazo</div>
+                            <div style="font-size: 0.875rem; {% if tarefa.esta_atrasada %}color: var(--danger); font-weight: 600;{% endif %}">
+                                {{ tarefa.prazo|date:"d/m/Y" }}
+                            </div>
+                            {% if not tarefa.status == 'CONCLUIDA' and not tarefa.status == 'CANCELADA' %}
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                                    {% with dias=tarefa.dias_para_prazo %}
+                                        {% if dias < 0 %}
+                                            <span style="color: var(--danger);">{{ tarefa.dias_de_atraso }} dia{{ tarefa.dias_de_atraso|pluralize }} de atraso</span>
+                                        {% elif dias == 0 %}
+                                            <span style="color: var(--danger); font-weight: 600;">Vence hoje!</span>
+                                        {% elif dias == 1 %}
+                                            <span style="color: var(--warning);">Vence amanhã</span>
+                                        {% else %}
+                                            Faltam {{ dias }} dia{{ dias|pluralize }}
+                                        {% endif %}
+                                    {% endwith %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        {% if tarefa.data_conclusao %}
+                        <div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Concluída em</div>
+                            <div style="font-size: 0.875rem; color: var(--success); font-weight: 600;">{{ tarefa.data_conclusao|date:"d/m/Y H:i" }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Criação -->
+                    <div style="padding-top: 1rem; border-top: 1px solid var(--border);">
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Criada por</div>
+                        <div style="font-size: 0.875rem;">{{ tarefa.criado_por.get_full_name|default:tarefa.criado_por.username }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ tarefa.criado_em|date:"d/m/Y H:i" }}</div>
+                    </div>
+
+                    {% if tarefa.atualizado_em != tarefa.criado_em %}
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Última atualização</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ tarefa.atualizado_em|date:"d/m/Y H:i" }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Recusas -->
+                    {% with recusas=tarefa.aceites.all %}
+                    {% if recusas %}
+                    {% for recusa in recusas %}
+                    {% if recusa.status == 'RECUSADO' %}
+                    <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">
+                            ❌ Recusou esta Tarefa
+                        </div>
+                        <div style="background-color: #fee; border-left: 3px solid #dc3545; padding: 0.75rem; border-radius: 4px;">
+                            <div style="font-weight: 600; color: #d32f2f; font-size: 0.875rem; margin-bottom: 0.25rem;">
+                                {{ recusa.usuario.get_full_name|default:recusa.usuario.username }}
+                                {% if recusa.is_responsavel %}
+                                <span style="background: #dc3545; color: white; font-size: 0.7rem; padding: 0.125rem 0.375rem; border-radius: 3px; margin-left: 0.25rem;">RESPONSÁVEL</span>
+                                {% else %}
+                                <span style="background: #6c757d; color: white; font-size: 0.7rem; padding: 0.125rem 0.375rem; border-radius: 3px; margin-left: 0.25rem;">PARTICIPANTE</span>
+                                {% endif %}
+                            </div>
+                            <div style="font-size: 0.75rem; color: #666; margin-bottom: 0.25rem;">
+                                🕒 {{ recusa.data_decisao|date:"d/m/Y às H:i" }}
+                            </div>
+                            {% if recusa.motivo_recusa %}
+                            <div style="font-size: 0.75rem; color: #555; margin-top: 0.5rem; padding: 0.5rem; background: #fff; border-radius: 3px; font-style: italic;">
+                                💬 "{{ recusa.motivo_recusa }}"
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+                    
+                    <!-- Aviso de Reatribuição Necessária -->
+                    {% if tarefa.necessita_reatribuicao and tarefa.decisao_criador_pendente and tarefa.status != 'CANCELADA' %}
+                    <div style="margin-top: 1rem; padding: 0.75rem; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
+                        <strong style="color: #856404; font-size: 0.875rem;">⚠️ Reatribuição Necessária</strong>
+                        <p style="margin: 0.25rem 0 0 0; font-size: 0.75rem; color: #856404;">
+                            O responsável recusou. Esta tarefa precisa ser reatribuída.
+                        </p>
+                    </div>
+                    {% elif tarefa.status == 'CANCELADA' and tarefa.necessita_reatribuicao %}
+                    <div style="margin-top: 1rem; padding: 0.75rem; background-color: #ffebee; border-left: 4px solid #f44336; border-radius: 4px;">
+                        <strong style="color: #c62828; font-size: 0.875rem;">🚫 Tarefa Cancelada</strong>
+                        <p style="margin: 0.25rem 0 0 0; font-size: 0.75rem; color: #c62828;">
+                            Esta tarefa foi cancelada porque todos os usuários designados recusaram.
+                        </p>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Linha do Tempo / Histórico -->
+                    {% if historico %}
+                    <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem;">
+                            📅 Linha do Tempo
+                        </div>
+                        
+                        <div style="position: relative; padding-left: 1.5rem;">
+                            <!-- Linha vertical da timeline -->
+                            <div style="position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: #e0e0e0;"></div>
+                            
+                            {% for evento in historico %}
+                            <div style="position: relative; margin-bottom: 1rem; padding-bottom: 1rem;">
+                                <!-- Ícone do evento -->
+                                <div style="position: absolute; left: -1.5rem; top: 0; width: 16px; height: 16px; border-radius: 50%; background: 
+                                    {% if evento.acao == 'CRIACAO' %}#4caf50
+                                    {% elif evento.acao == 'EDICAO' and 'comentário adicionado' in evento.descricao|lower %}#7e57c2
+                                    {% elif evento.acao == 'EDICAO' %}#2196f3
+                                    {% elif evento.acao == 'INICIO' %}#00bcd4
+                                    {% elif evento.acao == 'CONCLUSAO' %}#8bc34a
+                                    {% elif evento.acao == 'CANCELAMENTO' %}#f44336
+                                    {% elif evento.acao == 'REABERTURA' %}#ff9800
+                                    {% else %}#9e9e9e{% endif %};
+                                    border: 3px solid white; box-shadow: 0 0 0 1px #e0e0e0;"></div>
+                                
+                                <!-- Conteúdo do evento -->
+                                <div>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                                        <span style="font-weight: 600; font-size: 0.875rem; color: #333;">
+                                            {% if evento.acao == 'CRIACAO' %}✨ Criada
+                                            {% elif evento.acao == 'EDICAO' %}
+                                                {% if 'comentário adicionado' in evento.descricao|lower %}
+                                                    💬 Comentário adicionado
+                                                {% elif 'recus' in evento.campo_alterado|lower or 'recusou' in evento.descricao|lower %}
+                                                    ❌ Recusa
+                                                {% elif 'aceit' in evento.campo_alterado|lower or 'aceitou' in evento.descricao|lower %}
+                                                    ✅ Aceite
+                                                {% else %}
+                                                    ✏️ Editada
+                                                {% endif %}
+                                            {% elif evento.acao == 'INICIO' %}▶️ Iniciada
+                                            {% elif evento.acao == 'CONCLUSAO' %}✅ Concluída
+                                            {% elif evento.acao == 'CANCELAMENTO' %}🚫 Cancelada
+                                            {% elif evento.acao == 'REABERTURA' %}🔄 Reaberta
+                                            {% elif evento.acao == 'ATRIBUICAO' %}👥 Atribuída
+                                            {% else %}{{ evento.get_acao_display }}{% endif %}
+                                        </span>
+                                        <span style="font-size: 0.75rem; color: #999;">•</span>
+                                        <span style="font-size: 0.75rem; color: #666;">{{ evento.data_hora|date:"d/m/Y H:i" }}</span>
+                                    </div>
+                                    
+                                    <div style="font-size: 0.75rem; color: #555; line-height: 1.4;">
+                                        {% if evento.descricao %}
+                                            {{ evento.descricao }}
+                                        {% else %}
+                                            {% if evento.usuario %}
+                                                <strong>{{ evento.usuario.get_full_name|default:evento.usuario.username }}</strong>
+                                            {% endif %}
+                                            {% if evento.campo_alterado %}
+                                                alterou <em>{{ evento.campo_alterado }}</em>
+                                                {% if evento.valor_anterior and evento.valor_novo %}
+                                                    de "{{ evento.valor_anterior }}" para "{{ evento.valor_novo }}"
+                                                {% endif %}
+                                            {% endif %}
+                                        {% endif %}
+                                    </div>
+                                    
+                                    {% if evento.usuario %}
+                                    <div style="font-size: 0.7rem; color: #999; margin-top: 0.25rem;">
+                                        Por: {{ evento.usuario.get_full_name|default:evento.usuario.username }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleEditComentario(comentarioId) {
+    const textoDiv = document.getElementById('texto-' + comentarioId);
+    const formEdit = document.getElementById('form-edit-' + comentarioId);
+    
+    if (textoDiv && formEdit) {
+        if (formEdit.style.display === 'none') {
+            textoDiv.style.display = 'none';
+            formEdit.style.display = 'block';
+        } else {
+            textoDiv.style.display = 'block';
+            formEdit.style.display = 'none';
+        }
+    }
+}
+
+// SweetAlert2 carregado via CDN (exige acesso à internet)
+const sweetalertScript = document.createElement('script');
+sweetalertScript.src = "https://cdn.jsdelivr.net/npm/sweetalert2@11";
+document.head.appendChild(sweetalertScript);
+
+// Função para aceitar tarefa
+function aceitarTarefa() {
+    Swal.fire({
+        title: 'Aceitar Tarefa?',
+        text: 'Você confirma que aceita esta tarefa?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#28a745',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sim, aceitar',
+        cancelButtonText: 'Cancelar',
+        reverseButtons: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = "{% url 'tarefas:aceitar' tarefa.pk %}";
+            
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrfmiddlewaretoken';
+            csrfInput.value = '{{ csrf_token }}';
+            form.appendChild(csrfInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    });
+}
+
+// Função para recusar tarefa
+function recusarTarefa() {
+    Swal.fire({
+        title: 'Recusar Tarefa?',
+        input: 'textarea',
+        inputLabel: 'Motivo da recusa (opcional)',
+        inputPlaceholder: 'Explique por que você está recusando esta tarefa...',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Recusar',
+        cancelButtonText: 'Cancelar',
+        reverseButtons: true,
+        icon: 'warning'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = "{% url 'tarefas:recusar' tarefa.pk %}";
+            
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrfmiddlewaretoken';
+            csrfInput.value = '{{ csrf_token }}';
+            form.appendChild(csrfInput);
+            
+            const motivoInput = document.createElement('input');
+            motivoInput.type = 'hidden';
+            motivoInput.name = 'motivo';
+            motivoInput.value = result.value || '';
+            form.appendChild(motivoInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    });
+}
+
+// Modais de decisão do criador
+
+{% if decisao_pendente %}
+// Executar quando página carregar
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+        {% if tipo_decisao == 'RECUSA_INDIVIDUAL' %}
+            mostrarModalRecusaIndividual();
+        {% elif tipo_decisao == 'TODOS_RECUSARAM' %}
+            mostrarModalTodosRecusaram();
+        {% endif %}
+    }, 500); // Delay de 500ms para garantir que SweetAlert já carregou
+});
+{% endif %}
+
+// Modal 1: Recusa Individual
+function mostrarModalRecusaIndividual() {
+    Swal.fire({
+        title: '❌ Tarefa Recusada',
+        html: 'Um usuário recusou esta tarefa.<br><strong>Deseja reatribuir agora?</strong>' +
+              '<p>Se decidir depois, o aviso aparecerá novamente ao acessar esta tarefa.</p>',
+        icon: 'warning',
+        showDenyButton: true,
+        showCancelButton: true,
+        confirmButtonText: '<i class="fas fa-user-edit"></i> Reatribuir Agora',
+        denyButtonText: 'Decidir Depois',
+        confirmButtonColor: '#3085d6',
+        denyButtonColor: '#6c757d',
+        allowOutsideClick: false,
+        allowEscapeKey: false
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // Redirecionar para edição
+            window.location.href = "{% url 'tarefas:iniciar_reatribuicao' tarefa.pk %}";
+
+        }
+    });
+}
+
+// Modal 2: Todos Recusaram
+function mostrarModalTodosRecusaram() {
+    Swal.fire({
+        title: '❌ Todos Recusaram!',
+        html: '<p><strong>Todos os usuários designados recusaram esta tarefa.</strong></p>' +
+              '<p>O que deseja fazer?</p>',
+        icon: 'error',
+        showDenyButton: true,
+        showCancelButton: true,
+        confirmButtonText: '<i class="fas fa-redo"></i> Reativar Tarefa',
+        denyButtonText: '<i class="fas fa-edit"></i> Editar e Reatribuir',
+        cancelButtonText: '<i class="fas fa-ban"></i> Manter Cancelada',
+        confirmButtonColor: '#28a745',
+        denyButtonColor: '#ffc107',
+        cancelButtonColor: '#dc3545',
+        allowOutsideClick: false,
+        allowEscapeKey: false
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // REATIVAR - resetar aceites e notificar todos
+            submeterAcao("{% url 'tarefas:reativar' tarefa.pk %}");
+        } else if (result.isDenied) {
+            // EDITAR - redirecionar para edição
+            window.location.href = "{% url 'tarefas:iniciar_reatribuicao' tarefa.pk %}";
+        } else if (result.isDismissed && result.dismiss === Swal.DismissReason.cancel) {
+            // Manter cancelada
+            submeterAcao("{% url 'tarefas:manter_cancelada' tarefa.pk %}");
+        }
+    });
+}
+
+// Função helper para submeter ações
+function submeterAcao(url) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = url;
+    
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = 'csrfmiddlewaretoken';
+    csrf.value = '{{ csrf_token }}';
+    form.appendChild(csrf);
+    
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// Funções sweetalert para ações da tarefa
+
+// Confirmar iniciar tarefa
+function confirmarIniciar(tarefaId) {
+    Swal.fire({
+        title: '▶️ Iniciar Tarefa?',
+        text: 'O status mudará para "Em Andamento".',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#0d6efd',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sim, iniciar',
+        cancelButtonText: 'Cancelar'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            document.querySelector(`form[action*="/iniciar/"]`).submit();
+        }
+    });
+}
+
+// Confirmar concluir tarefa
+function confirmarConcluir(tarefaId) {
+    Swal.fire({
+        title: '✅ Concluir Tarefa?',
+        text: 'Esta tarefa será marcada como concluída.',
+        icon: 'success',
+        showCancelButton: true,
+        confirmButtonColor: '#28a745',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sim, concluir',
+        cancelButtonText: 'Cancelar'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            document.querySelector(`form[action*="/concluir/"]`).submit();
+        }
+    });
+}
+
+// Confirmar reabrir tarefa
+function confirmarReabrir(tarefaId) {
+    Swal.fire({
+        title: '🔄 Reabrir Tarefa?',
+        text: 'A tarefa voltará para o status "Em Andamento".',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ffc107',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sim, reabrir',
+        cancelButtonText: 'Cancelar'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            document.querySelector(`form[action*="/reabrir/"]`).submit();
+        }
+    });
+}
+
+// Confirmar excluir comentário
+function confirmarExcluirComentario(comentarioId) {
+    Swal.fire({
+        title: '🗑️ Excluir Comentário?',
+        text: 'Esta ação não pode ser desfeita!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sim, excluir',
+        cancelButtonText: 'Cancelar',
+        reverseButtons: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            document.querySelector(`form[action*="/comentario/${comentarioId}/excluir/"]`).submit();
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,20 @@
+<a href="{% url 'notificacoes:marcar_como_lida' notificacao.pk %}" class="list-group-item list-group-item-action notificacao-item {% if not notificacao.lida %}nao-lida{% endif %}" aria-current="true">
+    <div class="d-flex w-100 align-items-start">
+        <div class="notificacao-icone me-3 text-white bg-{{ notificacao.cor_badge }} rounded-circle p-2" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+            {{ notificacao.icone|safe }}
+        </div>
+        <div class="notificacao-conteudo flex-grow-1">
+            <div class="d-flex w-100 justify-content-between align-items-baseline">
+                <h6 class="mb-1 notificacao-titulo {% if not notificacao.lida %}fw-bold{% endif %}">{{ notificacao.titulo }}</h6>
+                <small class="text-muted ms-2 text-nowrap notificacao-tempo">{{ notificacao.created_at|timesince }} atrás</small>
+            </div>
+            <p class="mb-1 notificacao-mensagem text-break">{{ notificacao.mensagem }}</p>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+                <small class="text-{ notificacao.cor_badge }} fw-semibold" style="font-size: 0.75rem;">{{ notificacao.get_categoria_display }}</small>
+                {% if not notificacao.lida %}
+                <span class="badge bg-primary rounded-pill" style="font-size: 0.6rem;">Nova</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</a>

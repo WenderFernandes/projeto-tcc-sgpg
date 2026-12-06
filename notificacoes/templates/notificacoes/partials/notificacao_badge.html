@@ -1,0 +1,9 @@
+<a href="{% url 'notificacoes:list' %}" class="nav-link position-relative notificacao-badge-container" title="Notificações">
+    <i class="bi bi-bell fs-5"></i>
+    {% if notificacoes_nao_lidas_count > 0 %}
+    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem; padding: 0.25em 0.5em;">
+        {{ notificacoes_nao_lidas_count }}
+        <span class="visually-hidden">notificações não lidas</span>
+    </span>
+    {% endif %}
+</a>

@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+    <a href="{% url 'home' %}">Início</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item">
+    <a href="{% url 'organizacao:nucleo_list' %}">Núcleos</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item active">
+    {% if action == 'create' %}Novo{% else %}Editar{% endif %}
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1 class="content-title">{{ title }}</h1>
+    <p class="content-subtitle">
+        {% if action == 'create' %}
+            Preencha os campos abaixo para criar um novo núcleo
+        {% else %}
+            Atualize as informações do núcleo
+        {% endif %}
+    </p>
+</div>
+
+<div style="max-width: 800px;">
+    <div class="card">
+        <div class="card-body">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+                
+                <div class="form-group">
+                    <label for="{{ form.nome.id_for_label }}" class="form-label">
+                        {{ form.nome.label }}
+                        <span style="color: var(--danger);">*</span>
+                    </label>
+                    {{ form.nome }}
+                    {% if form.nome.help_text %}
+                    <small class="form-text">{{ form.nome.help_text }}</small>
+                    {% endif %}
+                    {% if form.nome.errors %}
+                    <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                        {{ form.nome.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="{{ form.sigla.id_for_label }}" class="form-label">
+                        {{ form.sigla.label }}
+                    </label>
+                    {{ form.sigla }}
+                    {% if form.sigla.help_text %}
+                    <small class="form-text">{{ form.sigla.help_text }}</small>
+                    {% endif %}
+                    {% if form.sigla.errors %}
+                    <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                        {{ form.sigla.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="{{ form.descricao.id_for_label }}" class="form-label">
+                        {{ form.descricao.label }}
+                    </label>
+                    {{ form.descricao }}
+                    {% if form.descricao.help_text %}
+                    <small class="form-text">{{ form.descricao.help_text }}</small>
+                    {% endif %}
+                    {% if form.descricao.errors %}
+                    <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                        {{ form.descricao.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Aviso específico do núcleo Gerência -->
+                {% if action == 'update' and nucleo.nome|lower == 'gerência' %}
+                <div class="alert" style="background-color: rgba(65, 118, 144, 0.1); border-left: 3px solid var(--primary); margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--primary); flex-shrink: 0;" viewBox="0 0 16 16">
+                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                            <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533L8.93 6.588zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+                        </svg>
+                        <div>
+                            <strong style="color: var(--text-primary);">Núcleo Especial:</strong> 
+                            <div style="color: var(--text-secondary); margin-top: 0.25rem; font-size: 0.9375rem;">
+                                O núcleo "Gerência" não tem papel "Chefe de Núcleo". 
+                                O chefe é automaticamente o usuário com papel 
+                                <strong>Gerente</strong> ou <strong>Gerente Adjunto</strong>.
+                            </div>
+                            {% if nucleo.chefe %}
+                                <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border);">
+                                    <strong style="color: var(--text-primary);">Chefe atual:</strong>
+                                    <a href="{% url 'accounts:usuario_update' nucleo.chefe.pk %}" style="color: var(--primary); text-decoration: underline; font-weight: 500;">
+                                        {{ nucleo.chefe.get_full_name|default:nucleo.chefe.username }}
+                                    </a>
+                                    <span style="color: var(--text-muted);">({{ nucleo.chefe.get_papel_display }})</span>
+                                </div>
+                            {% else %}
+                                <div style="margin-top: 0.75rem; padding: 0.75rem; background-color: rgba(255, 193, 7, 0.1); border-radius: 6px; border-left: 3px solid var(--warning);">
+                                    <strong style="color: var(--warning);">⚠ Sem chefe definido</strong>
+                                    <div style="color: var(--text-secondary); margin-top: 0.25rem; font-size: 0.875rem;">
+                                        <a href="{% url 'accounts:usuario_create' %}" style="color: var(--warning); text-decoration: underline; font-weight: 500;">
+                                            Cadastre um Gerente ou Gerente Adjunto
+                                        </a> 
+                                        vinculado a este núcleo.
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% elif action == 'update' and nucleo.chefe %}
+                <!-- Informação sobre o Chefe para núcleos normais -->
+                <div class="alert" style="background-color: rgba(65, 118, 144, 0.1); border-left: 3px solid var(--primary); margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--primary);" viewBox="0 0 16 16">
+                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                            <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533L8.93 6.588zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+                        </svg>
+                        <div>
+                            <strong>Chefe atual:</strong> 
+                            <a href="{% url 'accounts:usuario_update' nucleo.chefe.pk %}" style="color: var(--primary); text-decoration: underline;">
+                                {{ nucleo.chefe.get_full_name|default:nucleo.chefe.username }}
+                            </a>
+                            <div style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                                Para alterar o chefe, edite o cadastro do usuário e defina outro usuário com papel "Chefe de Núcleo" para este núcleo.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% elif action == 'update' %}
+                <div class="alert alert-warning" style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                        </svg>
+                        <div>
+                            <strong>Núcleo sem chefe:</strong> 
+                            <a href="{% url 'accounts:usuario_create' %}" style="color: var(--warning); text-decoration: underline;">
+                                Cadastre um usuário
+                            </a> 
+                            com papel "Chefe de Núcleo" e vincule-o a este núcleo.
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="form-group">
+                    <label class="form-label" style="display: block; margin-bottom: 0.5rem;">Status</label>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0;">
+                        {{ form.ativo }}
+                        <label for="{{ form.ativo.id_for_label }}" style="margin: 0; cursor: pointer;">
+                            {{ form.ativo.label }}
+                        </label>
+                    </div>
+                    {% if form.ativo.help_text %}
+                    <small class="form-text">{{ form.ativo.help_text }}</small>
+                    {% endif %}
+                    {% if form.ativo.errors %}
+                    <div style="color: var(--danger); font-size: 0.875rem; margin-top: 0.25rem;">
+                        {{ form.ativo.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div style="display: flex; gap: 0.75rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+                    <button type="submit" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+                        </svg>
+                        {% if action == 'create' %}Criar Núcleo{% else %}Salvar Alterações{% endif %}
+                    </button>
+                    <a href="{% url 'organizacao:nucleo_list' %}" class="btn btn-outline">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

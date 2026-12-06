@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Preferências de Notificação - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+    <a href="{% url 'home' %}">Início</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item">
+    <a href="{% url 'notificacoes:list' %}">Notificações</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item active">Preferências</li>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div>
+            <h1 class="content-title">Preferências de Notificação</h1>
+            <p class="content-subtitle">Configure quais notificações você deseja receber</p>
+        </div>
+        <a href="{% url 'notificacoes:list' %}" class="btn btn-outline">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+            </svg>
+            Voltar
+        </a>
+    </div>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    
+    <!-- Categorias Principais -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+            <h2 class="card-title">Categorias</h2>
+        </div>
+        <div class="card-body">
+            <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1.5rem;">
+                Escolha quais tipos de notificação você deseja receber no painel.
+            </p>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+                <div style="padding: 1rem; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <div style="font-weight: 500;">{{ form.notificar_tarefas.label }}</div>
+                        <div style="font-size: 0.8125rem; color: var(--text-secondary);">{{ form.notificar_tarefas.help_text }}</div>
+                    </div>
+                    <label style="position: relative; display: inline-block; width: 48px; height: 24px; cursor: pointer;">
+                        <input type="checkbox" name="{{ form.notificar_tarefas.name }}" {% if form.notificar_tarefas.value %}checked{% endif %} style="opacity: 0; width: 0; height: 0;">
+                        <span style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--border); border-radius: 24px; transition: 0.3s;"></span>
+                    </label>
+                    {{ form.notificar_tarefas }}
+                </div>
+                
+                <div style="padding: 1rem; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <div style="font-weight: 500;">{{ form.notificar_comentarios.label }}</div>
+                        <div style="font-size: 0.8125rem; color: var(--text-secondary);">{{ form.notificar_comentarios.help_text }}</div>
+                    </div>
+                    {{ form.notificar_comentarios }}
+                </div>
+                
+                <div style="padding: 1rem; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <div style="font-weight: 500;">{{ form.notificar_nucleo.label }}</div>
+                        <div style="font-size: 0.8125rem; color: var(--text-secondary);">{{ form.notificar_nucleo.help_text }}</div>
+                    </div>
+                    {{ form.notificar_nucleo }}
+                </div>
+                
+                <div style="padding: 1rem; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <div style="font-weight: 500;">{{ form.notificar_sistema.label }}</div>
+                        <div style="font-size: 0.8125rem; color: var(--text-secondary);">{{ form.notificar_sistema.help_text }}</div>
+                    </div>
+                    {{ form.notificar_sistema }}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Detalhes de Tarefas -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+            <h2 class="card-title">Detalhes de Tarefas</h2>
+        </div>
+        <div class="card-body">
+            <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1.5rem;">
+                Configure notificações detalhadas sobre tarefas.
+            </p>
+            
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer;">
+                    {{ form.notificar_tarefa_atribuida }}
+                    <span style="font-size: 0.9375rem;">{{ form.notificar_tarefa_atribuida.label }}</span>
+                </label>
+                
+                <label style="display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer;">
+                    {{ form.notificar_prazo_proximo }}
+                    <div>
+                        <span style="font-size: 0.9375rem;">{{ form.notificar_prazo_proximo.label }}</span>
+                        <div style="font-size: 0.8125rem; color: var(--text-secondary);">{{ form.notificar_prazo_proximo.help_text }}</div>
+                    </div>
+                </label>
+                
+                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer;">
+                    {{ form.notificar_tarefa_atrasada }}
+                    <span style="font-size: 0.9375rem;">{{ form.notificar_tarefa_atrasada.label }}</span>
+                </label>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Email (Futuro) -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+            <h2 class="card-title">Notificações por Email</h2>
+            <span class="badge" style="background-color: var(--text-muted); color: white;">Em breve</span>
+        </div>
+        <div class="card-body">
+            <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1.5rem;">
+                Configure o recebimento de notificações importantes por email.
+            </p>
+            
+            <div style="display: flex; flex-direction: column; gap: 1rem; opacity: 0.6;">
+                <label style="display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer;">
+                    {{ form.email_notificacoes }}
+                    <div>
+                        <span style="font-size: 0.9375rem;">{{ form.email_notificacoes.label }}</span>
+                        <div style="font-size: 0.8125rem; color: var(--text-secondary);">{{ form.email_notificacoes.help_text }}</div>
+                    </div>
+                </label>
+                
+                <label style="display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer;">
+                    {{ form.email_resumo_diario }}
+                    <div>
+                        <span style="font-size: 0.9375rem;">{{ form.email_resumo_diario.label }}</span>
+                        <div style="font-size: 0.8125rem; color: var(--text-secondary);">{{ form.email_resumo_diario.help_text }}</div>
+                    </div>
+                </label>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Preferências de Exibição -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+            <h2 class="card-title">Exibição</h2>
+        </div>
+        <div class="card-body">
+            <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1.5rem;">
+                Configure como as notificações são exibidas na lista.
+            </p>
+            
+            <div style="max-width: 300px;">
+                <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">
+                    {{ form.notificacoes_por_pagina.label }}
+                </label>
+                {{ form.notificacoes_por_pagina }}
+                <div style="font-size: 0.8125rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                    {{ form.notificacoes_por_pagina.help_text }}
+                </div>
+                {% if form.notificacoes_por_pagina.errors %}
+                <div style="color: #e53e3e; font-size: 0.8125rem; margin-top: 0.25rem;">
+                    {{ form.notificacoes_por_pagina.errors }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Botão Salvar -->
+    <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <a href="{% url 'notificacoes:list' %}" class="btn btn-outline">Cancelar</a>
+        <button type="submit" class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H9.5a1 1 0 0 0-1 1v7.293l2.646-2.647a.5.5 0 0 1 .708.708l-3.5 3.5a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L7.5 9.293V2a2 2 0 0 1 2-2H14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h2.5a.5.5 0 0 1 0 1H2z"/>
+            </svg>
+            Salvar Preferências
+        </button>
+    </div>
+</form>
+{% endblock %}

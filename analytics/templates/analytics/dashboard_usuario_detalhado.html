@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ usuario_alvo.get_full_name|default:usuario_alvo.username }} - Analytics SGPG{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/analytics.css' %}">
+<script src="/static/vendor/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="{% url 'analytics:dashboard' %}">Analytics</a></li>
+<li class="breadcrumb-item active">{{ usuario_alvo.username }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-dashboard">
+    <!-- Header -->
+    <div class="analytics-header">
+        <div>
+            <h1 class="analytics-title">
+                {% if usuario_alvo.foto_url %}
+                    <img src="{{ usuario_alvo.foto_url }}" alt="{{ usuario_alvo.get_full_name }}"
+                         style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 0.5rem;"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+                    <span class="analytics-title-icon" style="display:none; width:40px; height:40px; border-radius:50%; background:var(--primary); color:white; align-items:center; justify-content:center; font-size:1rem; font-weight:700; vertical-align:middle; margin-right:0.5rem;">
+                        {{ usuario_alvo.first_name.0|upper }}
+                    </span>
+                {% else %}
+                    <span class="analytics-title-icon">👤</span>
+                {% endif %}
+                {{ usuario_alvo.get_full_name|default:usuario_alvo.username }}
+            </h1>
+            <p class="analytics-subtitle">
+                {{ usuario_alvo.nucleo.nome|default:"Sem núcleo" }} • {{ usuario_alvo.get_papel_display }}
+            </p>
+        </div>
+        {% include 'analytics/partials/filtros_periodo.html' %}
+    </div>
+
+    <!-- Cards de Métricas - 4 lado a lado -->
+    <div class="metrics-grid">
+        {% include 'analytics/partials/card_metrica.html' with titulo="Total de Tarefas" valor=metricas.total_tarefas icone="clipboard" cor="primary" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Concluídas" valor=metricas.tarefas_concluidas icone="check" cor="success" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Taxa de Conclusão" valor=metricas.taxa_conclusao sufixo="%" icone="percent" cor="info" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Atrasadas" valor=metricas.tarefas_atrasadas icone="alert" cor="danger" %}
+        {% include 'analytics/partials/card_metrica.html' with titulo="Canceladas" valor=metricas.tarefas_canceladas icone="cancel" cor="muted" %}
+    </div>
+
+    <!-- Gráficos -->
+    <div class="analytics-grid analytics-grid-2" style="margin-bottom: 1.5rem;">
+        <!-- Gráfico de Status -->
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title">
+                    <span>📊</span> Status das Tarefas
+                </h3>
+            </div>
+            <div class="chart-card-body">
+                <div class="chart-container">
+                    <canvas id="chartStatus"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráfico por Categoria -->
+        <div class="chart-card">
+            <div class="chart-card-header">
+                <h3 class="chart-card-title">
+                    <span>📈</span> Tarefas por Categoria
+                </h3>
+            </div>
+            <div class="chart-card-body">
+                <div class="chart-container">
+                    <canvas id="chartCategorias"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabela de Categorias + Tarefas Ativas -->
+    <div class="analytics-grid analytics-grid-2" style="margin-bottom: 1.5rem;">
+        <!-- Tabela de Categorias -->
+        <div class="ranking-card">
+            <div class="ranking-header">
+                <h3 class="ranking-title">
+                    <span>📁</span> Tarefas por Categoria
+                </h3>
+            </div>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background: var(--analytics-bg); border-bottom: 1px solid var(--analytics-border);">
+                            <th style="padding: 0.875rem 1.5rem; text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--analytics-text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Categoria</th>
+                            <th style="padding: 0.875rem 1rem; text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--analytics-text-muted); text-transform: uppercase;">Total</th>
+                            <th style="padding: 0.875rem 1rem; text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--analytics-text-muted); text-transform: uppercase;">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in distribuicao_categorias %}
+                        <tr style="border-bottom: 1px solid var(--analytics-border); cursor: pointer; transition: background 0.2s;"
+                            onclick="abrirModalCategoria({{ cat.categoria__id }}, '{{ cat.categoria__nome|escapejs }}', '{{ cat.categoria__cor|default:'#3b82f6' }}')"
+                            onmouseover="this.style.background='var(--analytics-bg)'"
+                            onmouseout="this.style.background=''">
+                            <td style="padding: 0.875rem 1.5rem;">
+                                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                    <span style="width: 12px; height: 12px; border-radius: 3px; background-color: {{ cat.categoria__cor|default:'#3b82f6' }};"></span>
+                                    <span style="font-weight: 500; color: var(--analytics-text);">{{ cat.categoria__nome }}</span>
+                                </div>
+                            </td>
+                            <td style="padding: 0.875rem 1rem; text-align: center;">
+                                <span style="background: var(--analytics-bg); padding: 0.25rem 0.75rem; border-radius: 20px; font-weight: 600; font-size: 0.875rem; color: var(--analytics-text);">{{ cat.total }}</span>
+                            </td>
+                            <td style="padding: 0.875rem 1rem; text-align: center; color: var(--analytics-text-muted); font-size: 0.875rem;">
+                                {% widthratio cat.total metricas.total_tarefas_validas 100 %}%
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" style="padding: 2rem; text-align: center; color: var(--analytics-text-muted);">
+                                Nenhuma tarefa encontrada
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tarefas ativas (top 10) -->
+        <div class="ranking-card">
+            <div class="ranking-header">
+                <h3 class="ranking-title">
+                    <span>🔥</span> Tarefas Ativas
+                </h3>
+                <span style="background: var(--analytics-bg); padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; color: var(--analytics-text-muted);">
+                    Top 10
+                </span>
+            </div>
+            <ul class="ranking-list">
+                {% for t in tarefas_ativas|slice:":10" %}
+                <li class="ranking-item" style="padding: 1rem 1.5rem;">
+                    <div style="width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+                        {% if t.prioridade == 'URGENTE' %}
+                        background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.05)); color: var(--analytics-danger);
+                        {% elif t.prioridade == 'ALTA' %}
+                        background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.05)); color: var(--analytics-warning);
+                        {% elif t.esta_atrasada %}
+                        background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.05)); color: var(--analytics-danger);
+                        {% else %}
+                        background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.05)); color: var(--analytics-primary);
+                        {% endif %}
+                    ">
+                        {% if t.prioridade == 'URGENTE' %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                        </svg>
+                        {% elif t.esta_atrasada %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                            <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                        </svg>
+                        {% else %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v13.5a.5.5 0 0 1-.777.416L8 13.101l-5.223 2.815A.5.5 0 0 1 2 15.5V2z"/>
+                        </svg>
+                        {% endif %}
+                    </div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                            <a href="{% url 'tarefas:detail' t.id %}" style="font-weight: 600; color: var(--analytics-text); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ t.titulo|truncatewords:6 }}
+                            </a>
+                            {% if t.prioridade == 'URGENTE' %}
+                            <span style="background: var(--analytics-danger); color: white; padding: 0.125rem 0.5rem; border-radius: 10px; font-size: 0.625rem; font-weight: 700; text-transform: uppercase;">
+                                Urgente
+                            </span>
+                            {% elif t.prioridade == 'ALTA' %}
+                            <span style="background: var(--analytics-warning); color: #1a1a1a; padding: 0.125rem 0.5rem; border-radius: 10px; font-size: 0.625rem; font-weight: 700; text-transform: uppercase;">
+                                Alta
+                            </span>
+                            {% endif %}
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--analytics-text-muted);">
+                            <span>
+                                {% if t.prazo %}
+                                    {% if t.esta_atrasada %}
+                                    <span style="color: var(--analytics-danger); font-weight: 600;">⏰ {{ t.prazo|date:"d/m" }} (atrasada)</span>
+                                    {% else %}
+                                    📅 {{ t.prazo|date:"d/m/Y" }}
+                                    {% endif %}
+                                {% else %}
+                                Sem prazo
+                                {% endif %}
+                            </span>
+                            <span style="background: var(--analytics-bg); padding: 0.125rem 0.5rem; border-radius: 10px;">{{ t.get_status_display }}</span>
+                        </div>
+                    </div>
+                </li>
+                {% empty %}
+                <li style="padding: 3rem; text-align: center; color: var(--analytics-text-muted);">
+                    <div style="font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.3;">✅</div>
+                    <div style="font-weight: 500;">Nenhuma tarefa ativa</div>
+                    <div style="font-size: 0.875rem; margin-top: 0.25rem;">Todas as tarefas foram concluídas!</div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Histórico Recente -->
+    {% if tarefas_recentes %}
+    <div class="chart-card" style="margin-bottom: 1.5rem;">
+        <div class="chart-card-header">
+            <h3 class="chart-card-title">
+                <span>✅</span> Histórico Recente
+            </h3>
+        </div>
+        <div style="padding: 0;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; padding: 1.5rem;">
+                {% for t in tarefas_recentes|slice:":6" %}
+                <div style="background: var(--analytics-bg); border-radius: 12px; padding: 1rem; display: flex; align-items: center; gap: 0.75rem;">
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--analytics-success), #34d399); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" viewBox="0 0 16 16">
+                            <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                        </svg>
+                    </div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-weight: 600; color: var(--analytics-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.875rem;">
+                            {{ t.titulo|truncatewords:4 }}
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--analytics-text-muted);">
+                            {{ t.data_conclusao|date:"d/m/Y H:i" }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Ações -->
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="{% url 'analytics:exportar' %}?tipo=usuario&usuario_id={{ usuario_alvo.id }}&formato=csv&periodo={{ periodo }}&data_inicio={{ request.GET.data_inicio|urlencode }}&data_fim={{ request.GET.data_fim|urlencode }}" class="analytics-btn analytics-btn-success">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+            </svg>
+            Exportar CSV
+        </a>
+        <a href="{% url 'analytics:dashboard' %}" class="analytics-btn analytics-btn-outline">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+            </svg>
+            Voltar
+        </a>
+        
+    </div>
+</div>
+
+{% include 'analytics/partials/modal_tarefas_categoria.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const COLORS = {
+        primary: '#3b82f6',
+        success: '#10b981',
+        warning: '#f59e0b',
+        danger: '#ef4444',
+        info: '#06b6d4',
+        muted: '#64748b'
+    };
+
+    // Gráfico de Status (Donut)
+    const ctxStatus = document.getElementById('chartStatus');
+    if (ctxStatus) {
+        new Chart(ctxStatus.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Concluídas', 'Em Andamento', 'Atrasadas', 'Novas', 'Canceladas'],
+                datasets: [{
+                    data: [
+                        {{ metricas.tarefas_concluidas|default:0 }},
+                        {{ metricas.tarefas_em_andamento|default:0 }},
+                        {{ metricas.tarefas_atrasadas|default:0 }},
+                        {{ metricas.tarefas_novas|default:0 }},
+                        {{ metricas.tarefas_canceladas|default:0 }}
+                    ],
+                    backgroundColor: [COLORS.success, COLORS.info, COLORS.danger, COLORS.muted, '#94a3b8'],
+                    borderWidth: 0,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, usePointStyle: true, font: { size: 12 } }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                }
+            }
+        });
+    }
+
+    // Gráfico por Categoria (Barras Horizontais ordenadas)
+    const ctxCat = document.getElementById('chartCategorias');
+    if (ctxCat) {
+        const catLabels = [];
+        const catData = [];
+        const catColors = [];
+
+        {% for cat in distribuicao_categorias|slice:":8" %}
+        catLabels.push("{{ cat.categoria__nome|truncatewords:2 }}");
+        catData.push({{ cat.total }});
+        catColors.push("{{ cat.categoria__cor|default:'#3b82f6' }}");
+        {% endfor %}
+
+        new Chart(ctxCat.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: catLabels.length > 0 ? catLabels : ['Sem dados'],
+                datasets: [{
+                    label: 'Tarefas',
+                    data: catData.length > 0 ? catData : [0],
+                    backgroundColor: catColors.length > 0 ? catColors : [COLORS.muted],
+                    borderRadius: 6,
+                    borderWidth: 0,
+                    barThickness: 20
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                        ticks: { font: { size: 11 } }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 } }
+                    }
+                }
+            }
+        });
+    }
+
+    // Modal Tarefas por Categoria
+    const USUARIO_ID = {{ usuario_alvo.id }};
+
+    function getStatusColor(statusRaw) {
+        const map = {
+            'CONCLUIDA': '#10b981',
+            'EM_ANDAMENTO': '#3b82f6',
+            'NOVA': '#64748b',
+            'ATRASADA': '#ef4444',
+            'CANCELADA': '#94a3b8'
+        };
+        return map[statusRaw] || '#64748b';
+    }
+
+    function getPrioridadeClass(prioridadeRaw) {
+        const map = {
+            'URGENTE': 'modal-cat-badge-prioridade--urgente',
+            'ALTA': 'modal-cat-badge-prioridade--alta',
+            'MEDIA': 'modal-cat-badge-prioridade--media',
+            'BAIXA': 'modal-cat-badge-prioridade--baixa'
+        };
+        return map[prioridadeRaw] || 'modal-cat-badge-prioridade--media';
+    }
+
+    function abrirModalCategoria(categoriaId, categoriaNome, categoriaCor) {
+        const modal = document.getElementById('modalTarefasCategoria');
+        const titulo = document.getElementById('modalCatTitulo');
+        const badge = document.getElementById('modalCatBadge');
+        const loader = document.getElementById('modalCatLoader');
+        const lista = document.getElementById('modalCatLista');
+        const contador = document.getElementById('modalCatContador');
+
+        // Configurar header
+        titulo.textContent = categoriaNome;
+        badge.style.backgroundColor = categoriaCor;
+
+        // Mostrar loader
+        loader.style.display = 'flex';
+        lista.style.display = 'none';
+        lista.innerHTML = '';
+        contador.textContent = '';
+
+        // Abrir modal
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+
+        // Buscar período atual
+        const urlParams = new URLSearchParams(window.location.search);
+        const periodo = urlParams.get('periodo') || 'este_mes';
+
+        // Fetch tarefas
+        fetch(`/analytics/api/usuario/${USUARIO_ID}/categoria/${categoriaId}/tarefas/?periodo=${periodo}`)
+            .then(r => {
+                if (!r.ok) throw new Error('Erro ao carregar tarefas');
+                return r.json();
+            })
+            .then(data => {
+                loader.style.display = 'none';
+                lista.style.display = 'block';
+                contador.textContent = `${data.total} tarefa${data.total !== 1 ? 's' : ''}`;
+
+                if (data.tarefas.length === 0) {
+                    lista.innerHTML = `
+                        <div class="modal-cat-empty">
+                            <div class="modal-cat-empty-icon">📋</div>
+                            <div class="modal-cat-empty-title">Nenhuma tarefa encontrada</div>
+                            <div class="modal-cat-empty-desc">Não há tarefas nesta categoria para o período selecionado.</div>
+                        </div>`;
+                    return;
+                }
+
+                let html = '';
+                data.tarefas.forEach(t => {
+                    const statusColor = getStatusColor(t.status_raw);
+                    const atrasadaIcon = t.esta_atrasada ? '<span style="color:#ef4444; font-weight:600;" title="Atrasada">⏰</span>' : '';
+                    const prioridadeClass = getPrioridadeClass(t.prioridade_raw);
+
+                    html += `
+                    <a href="/tarefas/${t.id}/" class="modal-cat-tarefa-item">
+                        <div style="width: 8px; height: 8px; border-radius: 50%; background: ${statusColor}; flex-shrink: 0;" title="${t.status}"></div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; flex-wrap: wrap;">
+                                <span class="modal-cat-tarefa-titulo">${t.titulo}</span>
+                                <span class="modal-cat-badge-prioridade ${prioridadeClass}">${t.prioridade}</span>
+                                ${atrasadaIcon}
+                            </div>
+                            <div class="modal-cat-tarefa-meta">
+                                <span class="modal-cat-badge-status" style="background: ${statusColor}20; color: ${statusColor};">
+                                    ${t.status}
+                                </span>
+                                ${t.prazo ? `<span>📅 ${t.prazo}</span>` : ''}
+                                <span>Criada: ${t.criado_em}</span>
+                            </div>
+                        </div>
+                        <svg class="modal-cat-tarefa-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
+                        </svg>
+                    </a>`;
+                });
+
+                lista.innerHTML = html;
+            })
+            .catch(err => {
+                loader.style.display = 'none';
+                lista.style.display = 'block';
+                lista.innerHTML = `
+                    <div class="modal-cat-error">
+                        <div class="modal-cat-error-icon">⚠️</div>
+                        <div class="modal-cat-error-title">Erro ao carregar tarefas</div>
+                        <div class="modal-cat-error-desc">${err.message}</div>
+                    </div>`;
+            });
+    }
+
+    function fecharModalCategoria() {
+        const modal = document.getElementById('modalTarefasCategoria');
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    // Fechar com ESC
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('modalTarefasCategoria');
+            if (modal && modal.style.display === 'flex') {
+                fecharModalCategoria();
+            }
+        }
+    });
+</script>
+{% endblock %}

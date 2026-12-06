@@ -1,0 +1,101 @@
+<!-- Filtro de período -->
+<form method="get" id="formFiltroPeriodo" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+    <!-- Select de Período -->
+    <div style="position: relative;">
+        <div style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--analytics-primary); pointer-events: none;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M11 6.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1zm-3 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1zm-5 3a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1zm3 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1z"/>
+                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z"/>
+            </svg>
+        </div>
+        <select name="periodo" onchange="togglePersonalizado(this)" style="
+            appearance: none;
+            background: var(--analytics-bg-card);
+            border: 1px solid var(--analytics-border);
+            border-radius: 10px;
+            padding: 0.625rem 2.5rem 0.625rem 2.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--analytics-text);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 12 12%27%3E%3Cpath fill=%27%2364748b%27 d=%27M6 9L1 4h10z%27/%3E%3C/svg%3E');
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            min-width: 180px;
+        " onfocus="this.style.borderColor='var(--analytics-primary)'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.15)';" onblur="this.style.borderColor='var(--analytics-border)'; this.style.boxShadow='none';">
+            <option value="hoje" {% if periodo == 'hoje' %}selected{% endif %}>📅 Hoje</option>
+            <option value="esta_semana" {% if periodo == 'esta_semana' %}selected{% endif %}>📅 Esta Semana</option>
+            <option value="este_mes" {% if periodo == 'este_mes' %}selected{% endif %}>📅 Este Mês</option>
+            <option value="ultimos_7_dias" {% if periodo == 'ultimos_7_dias' %}selected{% endif %}>📅 Últimos 7 Dias</option>
+            <option value="ultimos_30_dias" {% if periodo == 'ultimos_30_dias' %}selected{% endif %}>📅 Últimos 30 Dias</option>
+            <option value="ultimos_90_dias" {% if periodo == 'ultimos_90_dias' %}selected{% endif %}>📅 Últimos 90 Dias</option>
+            <option value="este_ano" {% if periodo == 'este_ano' %}selected{% endif %}>📅 Este Ano</option>
+            <option value="personalizado" {% if periodo == 'personalizado' %}selected{% endif %}>⚙️ Personalizado</option>
+        </select>
+    </div>
+    
+    <!-- Datas Personalizadas -->
+    <div id="datasPersonalizadas" style="display: {% if periodo == 'personalizado' %}flex{% else %}none{% endif %}; align-items: center; gap: 0.5rem;">
+        <div style="position: relative;">
+            <input type="date" name="data_inicio" value="{{ data_inicio|default:'' }}" style="
+                background: var(--analytics-bg-card);
+                border: 1px solid var(--analytics-border);
+                border-radius: 10px;
+                padding: 0.625rem 1rem;
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: var(--analytics-text);
+                transition: all 0.2s ease;
+                cursor: pointer;
+            " onfocus="this.style.borderColor='var(--analytics-primary)'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.15)';" onblur="this.style.borderColor='var(--analytics-border)'; this.style.boxShadow='none';">
+        </div>
+        <span style="color: var(--analytics-text-muted); font-size: 0.875rem;">até</span>
+        <div style="position: relative;">
+            <input type="date" name="data_fim" value="{{ data_fim|default:'' }}" style="
+                background: var(--analytics-bg-card);
+                border: 1px solid var(--analytics-border);
+                border-radius: 10px;
+                padding: 0.625rem 1rem;
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: var(--analytics-text);
+                transition: all 0.2s ease;
+                cursor: pointer;
+            " onfocus="this.style.borderColor='var(--analytics-primary)'; this.style.boxShadow='0 0 0 3px rgba(59, 130, 246, 0.15)';" onblur="this.style.borderColor='var(--analytics-border)'; this.style.boxShadow='none';">
+        </div>
+    </div>
+    
+    <!-- Botão Filtrar -->
+    <button type="submit" style="
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.625rem 1.25rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        background: linear-gradient(135deg, var(--analytics-primary), #2563eb);
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
+    " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(59, 130, 246, 0.35)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(59, 130, 246, 0.25)';">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.128.334L10 8.692V13.5a.5.5 0 0 1-.342.474l-3 1A.5.5 0 0 1 6 14.5V8.692L1.628 3.834A.5.5 0 0 1 1.5 3.5v-2z"/>
+        </svg>
+        Filtrar
+    </button>
+</form>
+
+<script>
+function togglePersonalizado(select) {
+    const datas = document.getElementById('datasPersonalizadas');
+    if (select.value === 'personalizado') {
+        datas.style.display = 'flex';
+    } else {
+        datas.style.display = 'none';
+    }
+}
+</script>

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Análise por Categorias - Analytics{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+<li class="breadcrumb-item active">Análise de Categorias</li>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="d-flex justify-content-between">
+        <h1 class="content-title">📑 Análise Cruzada: Categorias x Núcleos</h1>
+        {% include 'analytics/partials/filtros_periodo.html' %}
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0 text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-start ps-3">Categoria</th>
+                        {% for n in nucleos %}
+                        <th>{{ n.sigla }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linha in matriz_categoria_nucleo %}
+                    <tr>
+                        <td class="text-start ps-3 fw-bold text-nowrap">
+                            <span style="display:inline-block; width:12px; height:12px; background-color:{{ linha.categoria.cor|default:'#ccc' }}; margin-right:8px; border-radius:2px;"></span>
+                            {{ linha.categoria.nome }}
+                        </td>
+                        {% for celula in linha.nucleos %}
+                        <td class="{% if celula.total > 0 %}bg-light{% endif %}">
+                            {% if celula.total > 0 %}
+                                <span class="fw-bold text-dark">{{ celula.total }}</span>
+                            {% else %}
+                                <span class="text-muted small">-</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,664 @@
+/* Responsividade do SGPG. Carregado após sgpg.css e analytics.css para sobrepô-los.
+   > 1200px: desktop | 993-1200px: notebook | até 992px: tablet
+   até 768px: celular (paisagem) | até 576px: celular (retrato) */
+
+
+/* Prevenção de scroll horizontal */
+html,
+body {
+    overflow-x: hidden;
+    max-width: 100vw;
+}
+
+.sgpg-layout {
+    overflow-x: hidden;
+}
+
+
+/* OVERLAY — fundo escurecido ao abrir sidebar em tablet/mobile */
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+
+.sidebar-overlay.active {
+    display: block;
+    opacity: 1;
+}
+
+
+/* Sidebar — transições suaves */
+.sgpg-sidebar {
+    transition: width 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease !important;
+}
+
+.sgpg-main {
+    transition: margin-left 0.3s ease;
+}
+
+
+/* SIDEBAR — ESTADO RECOLHIDO (notebook: 260px → 70px) */
+
+/* Largura recolhida */
+.sgpg-sidebar.sidebar-collapsed {
+    width: 70px;
+}
+
+/* Logo: centrar ícone, ocultar texto via span */
+.sgpg-sidebar.sidebar-collapsed .sidebar-logo {
+    gap: 0;
+    justify-content: center;
+}
+
+.sgpg-sidebar.sidebar-collapsed .sidebar-logo svg {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+/* Oculta o texto sem removê-lo do layout: preserva a altura e evita saltos ao recolher. */
+.sgpg-sidebar.sidebar-collapsed .sidebar-logo-text,
+.sgpg-sidebar.sidebar-collapsed .nav-section-label,
+.sgpg-sidebar.sidebar-collapsed .nav-link-text {
+    visibility: hidden;
+    display: inline-block; /* max-width só funciona em elementos com box */
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+/* Títulos de seção: clip o espaço sobrante (o label já está oculto) */
+.sgpg-sidebar.sidebar-collapsed .nav-section-title {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+/* Links de navegação: centralizar ícone; font-size NÃO muda → sem salto */
+.sgpg-sidebar.sidebar-collapsed .nav-link {
+    justify-content: center;
+    padding: 0.625rem 1.25rem; /* vertical idêntico ao original */
+    gap: 0;
+    letter-spacing: 0;
+}
+
+.sgpg-sidebar.sidebar-collapsed .nav-link .nav-icon {
+    flex-shrink: 0;
+    opacity: 0.85;
+}
+
+/* Footer: ocultar user-details via visibility (preserva altura da linha) */
+.sgpg-sidebar.sidebar-collapsed .user-info {
+    overflow: hidden;
+    gap: 0;
+}
+
+.sgpg-sidebar.sidebar-collapsed .user-details {
+    visibility: hidden;
+    flex: 0 0 0;
+    max-width: 0;
+    overflow: hidden;
+}
+
+/* Botão Sair: centralizar ícone (font-size NÃO muda) */
+.sgpg-sidebar.sidebar-collapsed .sidebar-footer .nav-link {
+    justify-content: center;
+    gap: 0;
+}
+
+
+/* Sidebar expandida: reset explícito dos textos, pois alguns navegadores não revertem
+   o cascade quando a classe sidebar-collapsed é removida via JS. */
+.sgpg-sidebar:not(.sidebar-collapsed) .sidebar-logo-text,
+.sgpg-sidebar:not(.sidebar-collapsed) .nav-section-label,
+.sgpg-sidebar:not(.sidebar-collapsed) .nav-link-text {
+    visibility: visible;
+    display: inline;
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+}
+
+.sgpg-sidebar:not(.sidebar-collapsed) .sidebar-logo {
+    gap: 0.5rem;
+    justify-content: flex-start;
+}
+
+.sgpg-sidebar:not(.sidebar-collapsed) .nav-link {
+    justify-content: flex-start;
+    gap: 0.75rem;
+}
+
+.sgpg-sidebar:not(.sidebar-collapsed) .nav-section-title {
+    overflow: visible;
+    white-space: normal;
+}
+
+.sgpg-sidebar:not(.sidebar-collapsed) .user-info {
+    overflow: visible;
+    gap: 0.75rem;
+}
+
+.sgpg-sidebar:not(.sidebar-collapsed) .user-details {
+    visibility: visible;
+    flex: 1;
+    max-width: none;
+    overflow: visible;
+}
+
+.sgpg-sidebar:not(.sidebar-collapsed) .sidebar-footer .nav-link {
+    justify-content: flex-start;
+    gap: 0.75rem;
+}
+
+
+/* SIDEBAR RECOLHIDA — EXPANDIR AO PASSAR O MOUSE (notebook) */
+@media (min-width: 993px) {
+    .sgpg-sidebar.sidebar-collapsed:hover {
+        width: 260px;
+        box-shadow: 6px 0 24px rgba(0, 0, 0, 0.18);
+        z-index: 1001;
+    }
+
+    .sgpg-sidebar.sidebar-collapsed:hover .sidebar-logo {
+        gap: 0.5rem;
+        justify-content: flex-start;
+    }
+
+    /* Restaurar todos os spans de texto ao mesmo tempo */
+    .sgpg-sidebar.sidebar-collapsed:hover .sidebar-logo-text,
+    .sgpg-sidebar.sidebar-collapsed:hover .nav-section-label,
+    .sgpg-sidebar.sidebar-collapsed:hover .nav-link-text {
+        visibility: visible;
+        max-width: 200px;
+    }
+
+    .sgpg-sidebar.sidebar-collapsed:hover .nav-section-title {
+        overflow: visible;
+        white-space: normal;
+    }
+
+    .sgpg-sidebar.sidebar-collapsed:hover .nav-link {
+        justify-content: flex-start;
+        gap: 0.75rem;
+    }
+
+    .sgpg-sidebar.sidebar-collapsed:hover .user-info {
+        overflow: visible;
+        gap: 0.75rem;
+    }
+
+    .sgpg-sidebar.sidebar-collapsed:hover .user-details {
+        visibility: visible;
+        flex: 1;
+        max-width: none;
+        overflow: visible;
+    }
+
+    .sgpg-sidebar.sidebar-collapsed:hover .sidebar-footer .nav-link {
+        justify-content: flex-start;
+        gap: 0.75rem;
+    }
+}
+
+
+/* MAIN CONTENT — ajuste de margem quando sidebar recolhida */
+body.sidebar-collapsed .sgpg-main {
+    margin-left: 70px;
+}
+
+
+/* DESKTOP (> 1200px) — toggle visível para colapsar sidebar */
+@media (min-width: 1201px) {
+    .menu-toggle {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+
+/* NOTEBOOK (993px – 1200px) — toggle visível, sidebar colapsável */
+@media (max-width: 1200px) {
+    .menu-toggle {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sgpg-content {
+        padding: 1.5rem;
+    }
+}
+
+
+/* TABLET (≤ 992px) — sidebar offcanvas, sobrepõe o conteúdo */
+@media (max-width: 992px) {
+    /* Sidebar: offcanvas — sai pelo lado esquerdo */
+    .sgpg-sidebar {
+        transform: translateX(-100%) !important;
+        width: 280px !important;  /* um pouco mais larga para toque */
+    }
+
+    /* Quando aberta */
+    .sgpg-sidebar.active {
+        transform: translateX(0) !important;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Anular sidebar-collapsed em tablet/mobile */
+    .sgpg-sidebar.sidebar-collapsed {
+        width: 280px !important;
+    }
+
+    /* Main: ocupa tudo (sidebar não empurra) */
+    .sgpg-main {
+        margin-left: 0 !important;
+    }
+
+    body.sidebar-collapsed .sgpg-main {
+        margin-left: 0 !important;
+    }
+
+    /* Toggle: sempre visível */
+    .menu-toggle {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Em mobile a sidebar está sempre em modo completo (offcanvas 280px).
+       Forçar visibilidade dos spans mesmo se sidebar-collapsed ainda estiver ativo. */
+    .sgpg-sidebar .sidebar-logo-text,
+    .sgpg-sidebar .nav-section-label,
+    .sgpg-sidebar .nav-link-text {
+        visibility: visible !important;
+        display: inline !important;
+        max-width: none !important;
+        overflow: visible !important;
+        white-space: normal !important;
+    }
+
+    .sgpg-sidebar .sidebar-logo {
+        gap: 0.5rem !important;
+        justify-content: flex-start !important;
+    }
+
+    .sgpg-sidebar .nav-link {
+        justify-content: flex-start !important;
+        gap: 0.75rem !important;
+    }
+
+    .sgpg-sidebar .nav-section-title {
+        overflow: visible !important;
+        white-space: normal !important;
+    }
+
+    .sgpg-sidebar .user-info {
+        overflow: visible !important;
+        gap: 0.75rem !important;
+    }
+
+    .sgpg-sidebar .user-details {
+        visibility: visible !important;
+        flex: 1 !important;
+        max-width: none !important;
+        overflow: visible !important;
+    }
+
+    .sgpg-sidebar .sidebar-footer .nav-link {
+        justify-content: flex-start !important;
+        gap: 0.75rem !important;
+    }
+
+    .sgpg-header {
+        padding: 0 1rem;
+    }
+
+    .sgpg-content {
+        padding: 1.25rem;
+    }
+
+    .card-body {
+        padding: 1.25rem;
+    }
+}
+
+
+/* CELULAR (≤ 768px) */
+@media (max-width: 768px) {
+    .sgpg-header {
+        padding: 0 0.75rem;
+        height: 56px;
+    }
+
+    .sgpg-content {
+        padding: 1rem;
+    }
+
+    /* Tipografia responsiva */
+    .content-title {
+        font-size: clamp(1.25rem, 5vw, 1.75rem);
+    }
+
+    .content-subtitle {
+        font-size: 0.875rem;
+    }
+
+    /* Cards */
+    .card-header {
+        padding: 0.875rem 1rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    /* Tabelas */
+    .table th,
+    .table td {
+        padding: 0.625rem 0.75rem;
+        font-size: 0.8125rem;
+    }
+
+    /* Botões */
+    .btn {
+        font-size: 0.8125rem;
+        padding: 0.4375rem 0.875rem;
+    }
+
+    /* Inputs: evita zoom automático em iOS (font-size < 16px dispara zoom) */
+    .form-control {
+        font-size: max(0.9375rem, 16px);
+    }
+
+    /* Gráficos: limitar altura */
+    .card-body canvas {
+        max-height: 220px;
+    }
+}
+
+
+/* CELULAR PEQUENO (≤ 576px) */
+@media (max-width: 576px) {
+    .sgpg-header {
+        height: 52px;
+    }
+
+    .sgpg-content {
+        padding: 0.75rem;
+    }
+
+    .card-body {
+        padding: 0.875rem;
+    }
+
+    .header-actions {
+        gap: 0.5rem;
+    }
+
+    .theme-toggle {
+        padding: 0.375rem;
+    }
+
+    /* Breadcrumb compacto */
+    .breadcrumb {
+        font-size: 0.8125rem;
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+}
+
+
+/* Imagens / avatares */
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+.user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+canvas {
+    max-width: 100%;
+}
+
+
+/* TABELAS — scroll interno, nunca no body */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}
+
+
+/* Dashboard home — classes de grid responsivas */
+
+/* Grid de Estatísticas: 6 → 3 → 2 colunas */
+.dashboard-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1.5rem;
+    text-align: center;
+}
+
+/* Bordas divisórias nos filhos (desktop) */
+.dashboard-stats-grid .stat-col:not(:last-child) {
+    border-right: 1px solid var(--border);
+    padding-right: 1.5rem;
+}
+
+/* Notebook: 3 colunas, trocar borda direita por inferior */
+@media (max-width: 1200px) {
+    .dashboard-stats-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .dashboard-stats-grid .stat-col:not(:last-child) {
+        border-right: none;
+        padding-right: 0;
+    }
+
+    .dashboard-stats-grid .stat-col {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 1rem;
+    }
+
+    .dashboard-stats-grid .stat-col:nth-child(3n) {
+        border-right: none;
+    }
+
+    .dashboard-stats-grid .stat-col:last-child {
+        border-bottom: none;
+    }
+}
+
+/* Celular: 2 colunas */
+@media (max-width: 768px) {
+    .dashboard-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+}
+
+/* Celular pequeno: 2 colunas compactas */
+@media (max-width: 480px) {
+    .dashboard-stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+}
+
+/* Grid de Gráficos Secundários: 2 → 1 coluna */
+.dashboard-charts-secondary {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 1.5rem;
+}
+
+@media (max-width: 992px) {
+    .dashboard-charts-secondary {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Layout Principal (2fr 1fr → empilhado) */
+.dashboard-main-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 1200px) {
+    .dashboard-main-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* Formulários — classes de grid responsivas */
+
+/* Grid 2 colunas */
+.form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+}
+
+@media (max-width: 576px) {
+    .form-grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Grid 3 colunas */
+.form-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1.25rem;
+}
+
+@media (max-width: 992px) {
+    .form-grid-3 {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 576px) {
+    .form-grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* Filtro de listagem — grid responsivo */
+.filter-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
+    gap: 0.75rem;
+    align-items: end;
+}
+
+@media (max-width: 1200px) {
+    .filter-grid {
+        grid-template-columns: 2fr 1fr 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .filter-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* Content header com botão — flex responsivo */
+.content-header-flex {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+@media (max-width: 576px) {
+    .content-header-flex {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .content-header-flex .btn {
+        align-self: flex-start;
+    }
+}
+
+
+/* DUAL LISTBOX (tarefa_form) — RESPONSIVO */
+@media (max-width: 768px) {
+    .dual-listbox-container {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.75rem !important;
+    }
+
+    .dual-listbox-controls {
+        flex-direction: row !important;
+        justify-content: center;
+        padding-top: 0 !important;
+        gap: 0.5rem !important;
+    }
+
+    .dual-listbox-box {
+        width: 100% !important;
+        flex: none !important;
+    }
+}
+
+
+/* Analytics — garantias adicionais */
+@media (max-width: 768px) {
+    .analytics-dashboard {
+        padding: 1rem;
+    }
+
+    .analytics-title {
+        font-size: 1.375rem;
+    }
+
+    .chart-container {
+        height: 200px;
+    }
+}
+
+@media (max-width: 576px) {
+    .analytics-dashboard {
+        padding: 0.75rem;
+    }
+
+    .ranking-item {
+        padding: 0.75rem;
+        gap: 0.75rem;
+    }
+
+    .analytics-title {
+        font-size: 1.25rem;
+    }
+}

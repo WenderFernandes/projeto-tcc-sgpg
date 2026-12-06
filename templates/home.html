@@ -1,0 +1,985 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1 class="content-title">Dashboard</h1>
+    <p class="content-subtitle">Bem-vindo ao Sistema de Gestão da Produtividade da Gerência</p>
+</div>
+
+<!-- Estatísticas rápidas -->
+<div class="card" style="margin-bottom: 2rem; border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+    <div class="card-body" style="padding: 1.5rem 2rem;">
+        <div class="dashboard-stats-grid">
+
+            <!-- NOVAS -->
+            <div class="stat-col">
+                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.5rem; font-family: 'Inter', sans-serif;">
+                    Novas
+                </div>
+                <div style="font-size: 2rem; font-weight: 800; color: var(--text-primary); line-height: 1.1; margin-bottom: 0.4rem;">
+                    {{ total_novas }}
+                </div>
+                <div style="font-size: 0.75rem; font-weight: 600; color: #0d6efd; margin-bottom: 0.4rem;">
+                    Aguardando Início
+                </div>
+                {% if total_novas == 0 %}
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(108,117,125,0.1); color: var(--text-secondary); border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    Nenhuma
+                </div>
+                {% elif var_no_pct >= 0 or var_no_dir %}
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; {% if var_no_dir == 'up' %}background: rgba(13,110,253,0.1); color: #0d6efd;{% else %}background: rgba(108,117,125,0.1); color: var(--text-secondary);{% endif %} border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    {% if var_no_dir == 'up' %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 4.86l-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>
+                        +{{ var_no_pct }}% este mês
+                    {% else %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+                        -{{ var_no_pct }}% este mês
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- EM ANDAMENTO -->
+            <div class="stat-col">
+                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.5rem; font-family: 'Inter', sans-serif;">
+                    Em Andamento
+                </div>
+                <div style="font-size: 2rem; font-weight: 800; color: var(--text-primary); line-height: 1.1; margin-bottom: 0.4rem;">
+                    {{ total_em_andamento }}
+                </div>
+                <div style="font-size: 0.75rem; font-weight: 600; color: #ffc107; margin-bottom: 0.4rem;">
+                    Em Execução
+                </div>
+                {% if total_em_andamento == 0 %}
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(108,117,125,0.1); color: var(--text-secondary); border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    Nenhuma
+                </div>
+                {% elif var_and_pct >= 0 or var_and_dir %}
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; {% if var_and_dir == 'up' %}background: rgba(255,193,7,0.1); color: #ffc107;{% else %}background: rgba(108,117,125,0.1); color: var(--text-secondary);{% endif %} border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    {% if var_and_dir == 'up' %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 4.86l-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>
+                        +{{ var_and_pct }}% este mês
+                    {% else %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+                        -{{ var_and_pct }}% este mês
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- CONCLUÍDAS -->
+            <div class="stat-col">
+                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.5rem; font-family: 'Inter', sans-serif;">
+                    Concluídas
+                </div>
+                <div style="font-size: 2rem; font-weight: 800; color: var(--text-primary); line-height: 1.1; margin-bottom: 0.4rem;">
+                    {{ total_concluidas }}
+                </div>
+                <div style="font-size: 0.75rem; font-weight: 600; color: var(--success); margin-bottom: 0.4rem;">
+                    Total Finalizadas
+                </div>
+                {% if total_concluidas == 0 %}
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(108,117,125,0.1); color: var(--text-secondary); border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    Nenhuma
+                </div>
+                {% elif var_co_pct >= 0 or var_co_dir %}
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; {% if var_co_dir == 'up' %}background: rgba(25,135,84,0.1); color: var(--success);{% else %}background: rgba(220,53,69,0.1); color: var(--danger);{% endif %} border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    {% if var_co_dir == 'up' %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 4.86l-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>
+                        +{{ var_co_pct }}% este mês
+                    {% else %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+                        -{{ var_co_pct }}% este mês
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- ATRASADAS -->
+            <div class="stat-col">
+                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.5rem; font-family: 'Inter', sans-serif;">
+                    Atrasadas
+                </div>
+                <div style="font-size: 2rem; font-weight: 800; color: var(--text-primary); line-height: 1.1; margin-bottom: 0.4rem;">
+                    {{ total_atrasadas }}
+                </div>
+                <div style="font-size: 0.75rem; font-weight: 600; color: var(--danger); margin-bottom: 0.4rem;">
+                    Atenção Imediata
+                </div>
+                {% if total_atrasadas == 0 %}
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(25,135,84,0.1); color: var(--success); border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    ✓ Nenhuma
+                </div>
+                {% elif var_at_pct >= 0 or var_at_dir %}
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; {% if var_at_dir == 'up' %}background: rgba(220,53,69,0.1); color: var(--danger);{% else %}background: rgba(25,135,84,0.1); color: var(--success);{% endif %} border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    {% if var_at_dir == 'up' %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 4.86l-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>
+                        +{{ var_at_pct }}% este mês
+                    {% else %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+                        -{{ var_at_pct }}% este mês
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- CANCELADAS -->
+            <div class="stat-col">
+                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.5rem; font-family: 'Inter', sans-serif;">
+                    Canceladas
+                </div>
+                <div style="font-size: 2rem; font-weight: 800; color: var(--text-primary); line-height: 1.1; margin-bottom: 0.4rem;">
+                    {{ total_canceladas }}
+                </div>
+                <div style="font-size: 0.75rem; font-weight: 600; color: #6c757d; margin-bottom: 0.4rem;">
+                    Encerradas sem conclusão
+                </div>
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(108,117,125,0.1); color: var(--text-secondary); border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    {% if total_canceladas == 0 %}Nenhuma{% else %}Fora da produtividade{% endif %}
+                </div>
+            </div>
+
+            <!-- TAXA DE CONCLUSÃO -->
+            <div class="stat-col">
+                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.5rem; font-family: 'Inter', sans-serif;">
+                    Taxa Conclusão
+                </div>
+                <div style="font-size: 2rem; font-weight: 800; color: var(--text-primary); line-height: 1.1; margin-bottom: 0.4rem;">
+                    {{ taxa_conclusao }}%
+                </div>
+                <div style="font-size: 0.75rem; font-weight: 600; color: #6c757d; margin-bottom: 0.4rem;">
+                    Do Total Válido
+                </div>
+                {% if var_taxa_pct >= 0 or var_taxa_dir %}
+                <div style="display: inline-flex; align-items: center; gap: 0.2rem; {% if var_taxa_dir == 'up' %}background: rgba(25,135,84,0.1); color: #198754;{% else %}background: rgba(220,53,69,0.1); color: #dc3545;{% endif %} border-radius: 20px; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700;">
+                    {% if var_taxa_dir == 'up' %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 4.86l-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>
+                        +{{ var_taxa_pct }}% este mês
+                    {% else %}
+                        <svg width="8" height="8" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+                        -{{ var_taxa_pct }}% este mês
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- Gráficos de produtividade -->
+<div style="display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 2rem;">
+    <!-- Gráfico Principal (Evolutivo Mensal) -->
+    <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+        <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem;">
+            <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--text-primary); margin: 0; font-family: 'Inter', sans-serif;">{{ chart_bar_title }}</h2>
+        </div>
+        <div class="card-body" style="height: 350px; position: relative; padding: 1.5rem;">
+             <canvas id="productivityBarChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Gráficos Secundários -->
+    <div class="dashboard-charts-secondary">
+        <!-- Gráfico Secundário (Status) -->
+        <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+            <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem;">
+                <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--text-primary); margin: 0; font-family: 'Inter', sans-serif;">Distribuição por Status</h2>
+            </div>
+            <div class="card-body" style="height: 400px; position: relative; padding: 1.5rem;">
+                <canvas id="statusDoughnutChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Gráfico Auxiliar (Categorias Principais) -->
+        <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+            <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem;">
+                <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--text-primary); margin: 0; font-family: 'Inter', sans-serif;">{{ chart_aux_title }}</h2>
+            </div>
+            <div class="card-body" style="height: 400px; position: relative; padding: 1.5rem;">
+                <canvas id="auxBarChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Layout Central -->
+<div class="dashboard-main-layout">
+    
+    <!-- Lado Esquerdo: Listas de Tarefas -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        
+        <!-- Últimas Tarefas -->
+        <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+            <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--text-primary); margin: 0; font-family: 'Inter', sans-serif;">Últimas Tarefas</h2>
+                <a href="{% url 'tarefas:list' %}" class="btn btn-outline btn-sm" style="font-size: 0.75rem; border-color: var(--border); color: var(--text-muted);">Ver todas</a>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                <div class="table-responsive">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Título</th>
+                                {% if is_manager %}
+                                    <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Núcleo</th>
+                                    <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Responsável</th>
+                                {% endif %}
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Status</th>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Prioridade</th>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Prazo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tarefa in ultimas_tarefas %}
+                            <tr>
+                                <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                    <div style="font-weight: 600; font-size: 0.875rem; color: var(--text-primary);">
+                                        <a href="{% url 'tarefas:detail' tarefa.pk %}" style="color: inherit; text-decoration: none;">
+                                            {{ tarefa.titulo }}
+                                        </a>
+                                    </div>
+                                    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">{{ tarefa.categoria.nome }}</div>
+                                </td>
+                                {% if is_manager %}
+                                    <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                        <span style="font-size: 0.8125rem; color: var(--text-secondary); font-weight: 500;">{{ tarefa.nucleo.sigla|default:tarefa.nucleo.nome }}</span>
+                                    </td>
+                                    <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                            {% with foto=tarefa.responsavel.foto_url %}
+                                            {% if foto %}
+                                                <img src="{{ foto }}" alt="" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                                            {% else %}
+                                                <div style="width: 28px; height: 28px; border-radius: 50%; background-color: #417690; display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; font-weight: 700; color: #fff; flex-shrink: 0;">{{ tarefa.responsavel.get_full_name|default:tarefa.responsavel.username|slice:':1'|upper }}</div>
+                                            {% endif %}
+                                            {% endwith %}
+                                            <span style="font-size: 0.8125rem; color: var(--text-secondary); font-weight: 500;">{{ tarefa.responsavel.get_full_name|default:tarefa.responsavel.username }}</span>
+                                        </div>
+                                    </td>
+                                {% endif %}
+                                <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                    {% if tarefa.status == 'NOVA' %}
+                                        <span class="badge" style="background-color: #e9ecef; color: #495057; font-weight: 600; border-radius: 4px;">Nova</span>
+                                    {% elif tarefa.status == 'EM_ANDAMENTO' %}
+                                        <span class="badge" style="background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; font-weight: 600; border-radius: 4px;">Em andamento</span>
+                                    {% elif tarefa.status == 'CONCLUIDA' %}
+                                        <span class="badge" style="background-color: rgba(25, 135, 84, 0.1); color: #198754; font-weight: 600; border-radius: 4px;">Concluída</span>
+                                    {% elif tarefa.status == 'CANCELADA' %}
+                                        <span class="badge" style="background-color: #f8f9fa; color: #adb5bd; font-weight: 600; border-radius: 4px;">Cancelada</span>
+                                    {% elif tarefa.status == 'ATRASADA' %}
+                                        <span class="badge" style="background-color: rgba(220, 53, 69, 0.1); color: #dc3545; font-weight: 600; border-radius: 4px;">Atrasada</span>
+                                    {% endif %}
+                                </td>
+                                <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                    {% if tarefa.prioridade == 'BAIXA' %}
+                                        <span class="badge" style="background-color: transparent; border: 1px solid #0dcaf0; color: #0dcaf0; border-radius: 4px;">Baixa</span>
+                                    {% elif tarefa.prioridade == 'MEDIA' %}
+                                        <span class="badge" style="background-color: transparent; border: 1px solid #0d6efd; color: #0d6efd; border-radius: 4px;">Média</span>
+                                    {% elif tarefa.prioridade == 'ALTA' %}
+                                        <span class="badge" style="background-color: transparent; border: 1px solid #ffc107; color: #ffc107; border-radius: 4px;">Alta</span>
+                                    {% elif tarefa.prioridade == 'URGENTE' %}
+                                        <span class="badge" style="background-color: transparent; border: 1px solid #dc3545; color: #dc3545; border-radius: 4px;">Urgente</span>
+                                    {% endif %}
+                                </td>
+                                <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light); color: var(--text-muted); font-size: 0.8125rem; font-weight: 500;">
+                                    {% if tarefa.prazo %}
+                                        {{ tarefa.prazo|date:"d/m/Y" }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="{% if is_manager %}6{% else %}4{% endif %}" style="text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 0.875rem;">
+                                    Nenhuma tarefa cadastrada recentemente
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarefas Atrasadas -->
+        {% if atrasadas_lista %}
+        <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+            <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--danger); margin: 0; font-family: 'Inter', sans-serif;">Tarefas Atrasadas</h2>
+                <a href="{% url 'tarefas:list' %}?status=ATRASADA" class="btn btn-outline btn-sm" style="font-size: 0.75rem; border-color: var(--border); color: var(--text-muted);">Ver todas</a>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                <div class="table-responsive">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Título</th>
+                                {% if is_manager %}
+                                    <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Responsável</th>
+                                {% endif %}
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Prioridade</th>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Prazo (Atraso)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tarefa in atrasadas_lista %}
+                            <tr>
+                                <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                    <div style="font-weight: 600; font-size: 0.875rem; color: var(--text-primary);">
+                                        <a href="{% url 'tarefas:detail' tarefa.pk %}" style="color: inherit; text-decoration: none;">
+                                            {{ tarefa.titulo }}
+                                        </a>
+                                    </div>
+                                    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">{{ tarefa.categoria.nome }} {% if is_manager %}- {{ tarefa.nucleo.sigla|default:tarefa.nucleo.nome }}{% endif %}</div>
+                                </td>
+                                {% if is_manager %}
+                                    <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                            {% with foto=tarefa.responsavel.foto_url %}
+                                            {% if foto %}
+                                                <img src="{{ foto }}" alt="" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                                            {% else %}
+                                                <div style="width: 28px; height: 28px; border-radius: 50%; background-color: #417690; display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; font-weight: 700; color: #fff; flex-shrink: 0;">{{ tarefa.responsavel.get_full_name|default:tarefa.responsavel.username|slice:':1'|upper }}</div>
+                                            {% endif %}
+                                            {% endwith %}
+                                            <span style="font-size: 0.8125rem; color: var(--text-secondary); font-weight: 500;">{{ tarefa.responsavel.get_full_name|default:tarefa.responsavel.username }}</span>
+                                        </div>
+                                    </td>
+                                {% endif %}
+                                <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                    {% if tarefa.prioridade == 'BAIXA' %}
+                                        <span class="badge" style="background-color: transparent; border: 1px solid #0dcaf0; color: #0dcaf0; border-radius: 4px;">Baixa</span>
+                                    {% elif tarefa.prioridade == 'MEDIA' %}
+                                        <span class="badge" style="background-color: transparent; border: 1px solid #0d6efd; color: #0d6efd; border-radius: 4px;">Média</span>
+                                    {% elif tarefa.prioridade == 'ALTA' %}
+                                        <span class="badge" style="background-color: transparent; border: 1px solid #ffc107; color: #ffc107; border-radius: 4px;">Alta</span>
+                                    {% elif tarefa.prioridade == 'URGENTE' %}
+                                        <span class="badge" style="background-color: transparent; border: 1px solid #dc3545; color: #dc3545; border-radius: 4px;">Urgente</span>
+                                    {% endif %}
+                                </td>
+                                <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                    <span style="color: #dc3545; font-size: 0.8125rem; font-weight: 600; background-color: rgba(220, 53, 69, 0.1); padding: 0.25rem 0.5rem; border-radius: 4px;">
+                                        {{ tarefa.prazo|date:"d/m/Y" }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Tarefas Concluídas -->
+        {% if concluidas_lista %}
+        <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+            <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--success); margin: 0; font-family: 'Inter', sans-serif;">Últimas Tarefas Concluídas</h2>
+                <a href="{% url 'tarefas:list' %}?status=CONCLUIDA" class="btn btn-outline btn-sm" style="font-size: 0.75rem; border-color: var(--border); color: var(--text-muted);">Ver todas</a>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                <div class="table-responsive">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Título</th>
+                                {% if is_manager %}
+                                    <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Responsável</th>
+                                {% endif %}
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Prioridade</th>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; font-weight: 600; border-top: none;">Data Conclusão</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tarefa in concluidas_lista %}
+                            <tr>
+                                <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);">
+                                    <div style="font-weight: 500;">
+                                        <a href="{% url 'tarefas:detail' tarefa.pk %}" style="color: var(--text-primary); text-decoration: none;">
+                                            {{ tarefa.titulo }}
+                                        </a>
+                                    </div>
+                                    <div style="font-size: 0.8125rem; color: var(--text-secondary);">{{ tarefa.categoria.nome }} {% if is_manager %}- {{ tarefa.nucleo.sigla|default:tarefa.nucleo.nome }}{% endif %}</div>
+                                </td>
+                                {% if is_manager %}
+                                    <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);">
+                                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                            {% with foto=tarefa.responsavel.foto_url %}
+                                            {% if foto %}
+                                                <img src="{{ foto }}" alt="" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                                            {% else %}
+                                                <div style="width: 28px; height: 28px; border-radius: 50%; background-color: #417690; display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; font-weight: 700; color: #fff; flex-shrink: 0;">{{ tarefa.responsavel.get_full_name|default:tarefa.responsavel.username|slice:':1'|upper }}</div>
+                                            {% endif %}
+                                            {% endwith %}
+                                            <span style="font-size: 0.875rem;">{{ tarefa.responsavel.get_full_name|default:tarefa.responsavel.username }}</span>
+                                        </div>
+                                    </td>
+                                {% endif %}
+                                <td style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);">
+                                    {% if tarefa.prioridade == 'BAIXA' %}
+                                        <span class="badge" style="background-color: #0dcaf0; color: white;">Baixa</span>
+                                    {% elif tarefa.prioridade == 'MEDIA' %}
+                                        <span class="badge badge-primary">Média</span>
+                                    {% elif tarefa.prioridade == 'ALTA' %}
+                                        <span class="badge badge-warning">Alta</span>
+                                    {% elif tarefa.prioridade == 'URGENTE' %}
+                                        <span class="badge badge-danger">Urgente</span>
+                                    {% endif %}
+                                </td>
+                                <td style="color: var(--text-secondary); font-size: 0.875rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);">
+                                    {% if tarefa.data_conclusao %}
+                                        {{ tarefa.data_conclusao|date:"d/m/Y H:i" }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if tarefas_por_nucleo and is_manager %}
+        <!-- Tarefas por Núcleo -->
+        <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+            <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--text-primary); margin: 0; font-family: 'Inter', sans-serif;">Tarefas por Núcleo</h2>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                <div class="table-responsive">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; font-weight: 600; border-top: none;">Núcleo</th>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; font-weight: 600; border-top: none; text-align: center;">Total</th>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; font-weight: 600; border-top: none; text-align: center;">Ativas</th>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; font-weight: 600; border-top: none; text-align: center;">Atrasadas</th>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; font-weight: 600; border-top: none; text-align: center;">Concluídas</th>
+                                <th style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 0.85rem 1.5rem; font-weight: 600; border-top: none;">Progress</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in tarefas_por_nucleo %}
+                            <tr>
+                                <td style="padding: 0.85rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                    <div style="font-weight: 600; font-size: 0.875rem; color: var(--text-primary);">{{ item.nucleo.nome }}</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-secondary);">{{ item.nucleo.sigla }}</div>
+                                </td>
+                                <td style="padding: 0.85rem 1.5rem; border-bottom: 1px solid var(--border-light); text-align: center;">
+                                    <span style="font-size: 0.875rem; font-weight: 700; color: var(--text-primary);">{{ item.total }}</span>
+                                </td>
+                                <td style="padding: 0.85rem 1.5rem; border-bottom: 1px solid var(--border-light); text-align: center;">
+                                    <span class="badge" style="background-color: rgba(13, 202, 240, 0.1); color: var(--accent); font-weight: 600; border-radius: 4px;">{{ item.ativas }}</span>
+                                </td>
+                                <td style="padding: 0.85rem 1.5rem; border-bottom: 1px solid var(--border-light); text-align: center;">
+                                    {% if item.atrasadas > 0 %}
+                                        <span class="badge" style="background-color: rgba(220, 53, 69, 0.1); color: var(--danger); font-weight: 600; border-radius: 4px;">{{ item.atrasadas }}</span>
+                                    {% else %}
+                                        <span style="font-size: 0.8125rem; color: var(--text-secondary);">—</span>
+                                    {% endif %}
+                                </td>
+                                <td style="padding: 0.85rem 1.5rem; border-bottom: 1px solid var(--border-light); text-align: center;">
+                                    <span class="badge" style="background-color: rgba(25, 135, 84, 0.1); color: var(--success); font-weight: 600; border-radius: 4px;">{{ item.concluidas }}</span>
+                                </td>
+                                <td style="padding: 0.85rem 1.5rem; border-bottom: 1px solid var(--border-light);">
+                                    {% if item.total > 0 %}
+                                    {% widthratio item.concluidas item.total 100 as pct %}
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <div style="flex: 1; height: 6px; background-color: var(--border); border-radius: 3px; overflow: hidden;">
+                                            <div style="width: {{ pct }}%; height: 100%; background-color: var(--success); border-radius: 3px;"></div>
+                                        </div>
+                                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; min-width: 30px;">{{ pct }}%</span>
+                                    </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 0.875rem;">Nenhum núcleo com tarefas registrado</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Lado Direito: Painel de Produtividade + Ações Rápidas -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+        <!-- Painel de Produtividade Mensal -->
+        <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+            <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem;">
+                <div>
+                    <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--text-primary); margin: 0 0 0.2rem; font-family: 'Inter', sans-serif;">Produtividade Mensal</h2>
+                    <div style="font-size: 0.75rem; color: var(--text-secondary);">{{ nome_mes_atual }} · vs. {{ nome_mes_anterior }}</div>
+                </div>
+            </div>
+            <div class="card-body" style="padding: 1.25rem 1.5rem 0.75rem;">
+
+                <!-- Sparkline: Conclusões últimos 7 dias -->
+                <div style="height: 80px; position: relative; margin-bottom: 1.25rem;">
+                    <canvas id="sparklineChart" style="width: 100%; height: 80px;"></canvas>
+                </div>
+                <div style="font-size: 0.7rem; color: var(--text-muted); text-align: center; margin-bottom: 1.25rem; text-transform: uppercase; letter-spacing: 0.04em;">Tarefas concluídas (últimos 7 dias)</div>
+
+                <!-- Métricas com variação -->
+                <div style="display: flex; flex-direction: column; gap: 0.875rem;">
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; background: var(--bg-hover); border-radius: 8px;">
+                        <div>
+                            <div style="font-size: 0.7rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; margin-bottom: 0.2rem;">Criadas este mês</div>
+                            <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-primary); line-height: 1;">{{ curr_cr }}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            {% if var_cr_dir == 'up' %}
+                                <div style="display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(25,135,84,0.1); color: var(--success); border-radius: 20px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700;">
+                                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 4.86l-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>
+                                    +{{ var_cr_pct }}%
+                                </div>
+                            {% else %}
+                                <div style="display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(220,53,69,0.1); color: var(--danger); border-radius: 20px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700;">
+                                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+                                    -{{ var_cr_pct }}%
+                                </div>
+                            {% endif %}
+                            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem;">vs. mês anterior</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; background: var(--bg-hover); border-radius: 8px;">
+                        <div>
+                            <div style="font-size: 0.7rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; margin-bottom: 0.2rem;">Concluídas este mês</div>
+                            <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-primary); line-height: 1;">{{ curr_co }}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            {% if var_co_dir == 'up' %}
+                                <div style="display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(25,135,84,0.1); color: var(--success); border-radius: 20px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700;">
+                                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 4.86l-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>
+                                    +{{ var_co_pct }}%
+                                </div>
+                            {% else %}
+                                <div style="display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(220,53,69,0.1); color: var(--danger); border-radius: 20px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700;">
+                                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+                                    -{{ var_co_pct }}%
+                                </div>
+                            {% endif %}
+                            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem;">vs. mês anterior</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; background: var(--bg-hover); border-radius: 8px;">
+                        <div>
+                            <div style="font-size: 0.7rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; margin-bottom: 0.2rem;">Taxa de conclusão</div>
+                            <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-primary); line-height: 1;">{{ curr_taxa }}%</div>
+                        </div>
+                        <div style="text-align: right;">
+                            {% if var_taxa_dir == 'up' %}
+                                <div style="display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(25,135,84,0.1); color: var(--success); border-radius: 20px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700;">
+                                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 4.86l-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>
+                                    +{{ var_taxa_pct }}%
+                                </div>
+                            {% else %}
+                                <div style="display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(220,53,69,0.1); color: var(--danger); border-radius: 20px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700;">
+                                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+                                    -{{ var_taxa_pct }}%
+                                </div>
+                            {% endif %}
+                            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem;">vs. mês anterior</div>
+                        </div>
+                    </div>
+
+                    <!-- Atrasadas (vermelho se piorou) -->
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; background: {% if curr_at > 0 %}rgba(220,53,69,0.05){% else %}var(--bg-hover){% endif %}; border-radius: 8px; border: 1px solid {% if curr_at > 0 %}rgba(220,53,69,0.15){% else %}transparent{% endif %};">
+                        <div>
+                            <div style="font-size: 0.7rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; margin-bottom: 0.2rem;">Em atraso este mês</div>
+                            <div style="font-size: 1.5rem; font-weight: 800; color: {% if curr_at > 0 %}var(--danger){% else %}var(--text-primary){% endif %}; line-height: 1;">{{ curr_at }}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            {% if curr_at == 0 %}
+                                <div style="display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(25,135,84,0.1); color: var(--success); border-radius: 20px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700;">✓ Sem atraso</div>
+                            {% elif var_at_dir == 'up' %}
+                                <div style="display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(220,53,69,0.1); color: var(--danger); border-radius: 20px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700;">
+                                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+                                    +{{ var_at_pct }}%
+                                </div>
+                            {% else %}
+                                <div style="display: inline-flex; align-items: center; gap: 0.25rem; background: rgba(25,135,84,0.1); color: var(--success); border-radius: 20px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700;">
+                                    <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 4.86l-4.796 5.481c-.566.647-.106 1.659.753 1.659h9.592a1 1 0 0 0 .753-1.659l-4.796-5.48a1 1 0 0 0-1.506 0z"/></svg>
+                                    -{{ var_at_pct }}%
+                                </div>
+                            {% endif %}
+                            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem;">vs. mês anterior</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Ações Rápidas -->
+        <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+            <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem;">
+                <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--text-primary); margin: 0; font-family: 'Inter', sans-serif;">Ações Rápidas</h2>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <a href="{% url 'tarefas:create' %}" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>
+                        Nova Tarefa
+                    </a>
+                    <a href="{% url 'tarefas:minhas' %}" class="btn btn-outline">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 0 1 8.25-4.764.5.5 0 0 0 .5-.866A6.5 6.5 0 1 0 14.5 8a.5.5 0 0 0-1 0 5.5 5.5 0 1 1-11 0z"/><path d="M15.354 3.354a.5.5 0 0 0-.708-.708L8 9.293 5.354 6.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0l7-7z"/></svg>
+                        Minhas Tarefas
+                    </a>
+                    <a href="{% url 'tarefas:list' %}" class="btn btn-outline">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zm9 0A1.5 1.5 0 0 1 11.5 1h3A1.5 1.5 0 0 1 16 2.5v3A1.5 1.5 0 0 1 14.5 7h-3A1.5 1.5 0 0 1 10 5.5v-3zm-9 9A1.5 1.5 0 0 1 2.5 10h3A1.5 1.5 0 0 1 7 11.5v3A1.5 1.5 0 0 1 5.5 16h-3A1.5 1.5 0 0 1 1 14.5v-3zm9 0A1.5 1.5 0 0 1 11.5 10h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5v-3z"/></svg>
+                        Todas as Tarefas
+                    </a>
+                    <a href="{% url 'tarefas:relatorio_produtividade' %}" target="_blank" class="btn btn-outline" style="margin-top: 0.5rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5 4a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm-.5 2.5A.5.5 0 0 1 5 6h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5zM5 8a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1H5z"/><path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2zm10-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1z"/></svg>
+                        Relatório de Produtividade
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% if tarefas_atrasadas > 0 %}
+        <div class="card" style="border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-radius: 8px;">
+            <div class="card-header" style="background-color: transparent; border-bottom: 1px solid var(--border); padding: 1.25rem 1.5rem;">
+                <h2 class="card-title" style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; color: var(--danger); margin: 0; font-family: 'Inter', sans-serif;">Avisos</h2>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div style="padding: 0.75rem; background-color: rgba(255, 193, 7, 0.1); border-radius: 6px; border-left: 3px solid var(--warning);">
+                        <div style="font-weight: 500; font-size: 0.875rem; margin-bottom: 0.25rem;">{{ tarefas_atrasadas }} tarefa{{ tarefas_atrasadas|pluralize:"s" }} atrasada{{ tarefas_atrasadas|pluralize:"s" }}</div>
+                        <div style="font-size: 0.8125rem; color: var(--text-secondary);">Requerem atenção imediata</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    </div>
+</div>
+
+<!-- Scripts do Chart.js -->
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/vendor/chartjs-plugin-datalabels.min.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Dados vindos do Django
+        const statusData = JSON.parse('{{ chart_status_json|escapejs }}');
+        const barData = JSON.parse('{{ chart_bar_json|escapejs }}');
+        const auxData = JSON.parse('{{ chart_aux_json|escapejs }}');
+        const auxFullLabels = JSON.parse('{{ aux_full_labels_json|escapejs }}');
+        
+        // Configurações Comuns
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = "#8e94a9";
+        // Registrar plugin de datalabels
+        Chart.register(ChartDataLabels);
+
+        // Gráfico 1: Status (Pizza)
+        if (statusData && statusData.datasets && statusData.datasets[0].data.length > 0) {
+            const ctxStatus = document.getElementById('statusDoughnutChart').getContext('2d');
+            // Calcular total para porcentagem
+            const statusTotal = statusData.datasets[0].data.reduce((a, b) => a + b, 0);
+            new Chart(ctxStatus, {
+                type: 'pie',
+                data: statusData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: { top: 30, bottom: 10, left: 30, right: 30 }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 16,
+                                font: { size: 12 },
+                                generateLabels: function(chart) {
+                                    const data = chart.data;
+                                    return data.labels.map(function(label, i) {
+                                        const value = data.datasets[0].data[i];
+                                        const pct = statusTotal > 0 ? ((value / statusTotal) * 100).toFixed(1) : 0;
+                                        return {
+                                            text: label + ' (' + value + ' - ' + pct + '%)',
+                                            fillStyle: data.datasets[0].backgroundColor[i],
+                                            strokeStyle: data.datasets[0].backgroundColor[i],
+                                            fontColor: '#8e94a9',
+                                            hidden: false,
+                                            index: i
+                                        };
+                                    });
+                                },
+                                color: '#8e94a9'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(26, 28, 35, 0.9)',
+                            titleFont: { size: 13 },
+                            bodyFont: { size: 13 },
+                            padding: 10,
+                            cornerRadius: 4,
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw;
+                                    const pct = statusTotal > 0 ? ((value / statusTotal) * 100).toFixed(1) : 0;
+                                    return context.label + ': ' + value + ' (' + pct + '%)';
+                                }
+                            }
+                        },
+                        datalabels: {
+                            display: function(context) {
+                                const value = context.dataset.data[context.dataIndex];
+                                const pct = (value / statusTotal) * 100;
+                                return pct > 3; // Só exibir label se a fatia tiver mais de 3%
+                            },
+                            color: '#fff',
+                            font: { weight: 'bold', size: 11 },
+                            textAlign: 'center',
+                            formatter: function(value) {
+                                const pct = statusTotal > 0 ? ((value / statusTotal) * 100).toFixed(1) : 0;
+                                return value + '\n' + pct + '%';
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Gráfico 2: Desempenho Mensal (Linha + Barra)
+        if (barData && barData.datasets && barData.datasets.length > 0) {
+            const ctxBar = document.getElementById('productivityBarChart').getContext('2d');
+            new Chart(ctxBar, {
+                type: 'bar', // Tipo base, datasets podem sobrescrever
+                data: barData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { borderDash: [4, 4], color: '#f1f3f5' },
+                            ticks: { precision: 0 }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                boxWidth: 12,
+                                usePointStyle: true,
+                                font: { size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(26, 28, 35, 0.9)',
+                            titleFont: { size: 13 },
+                            bodyFont: { size: 13 },
+                            padding: 10,
+                            cornerRadius: 4
+                        },
+                        datalabels: {
+                            display: function(context) {
+                                return context.dataset.data[context.dataIndex] > 0;
+                            },
+                            font: { weight: 'bold', size: 11 },
+                            formatter: function(value) {
+                                return value;
+                            },
+                            // Linha (index 0) = abaixo; Barra (index 1) = topo
+                            anchor: function(context) {
+                                return context.datasetIndex === 0 ? 'start' : 'end';
+                            },
+                            align: function(context) {
+                                return context.datasetIndex === 0 ? 'bottom' : 'top';
+                            },
+                            color: function(context) {
+                                return context.datasetIndex === 0 ? '#198754' : '#8e94a9';
+                            },
+                            offset: function(context) {
+                                return context.datasetIndex === 0 ? 4 : 2;
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico 3: Categorias Principais (Barra Horizontal / Vertical Simples)
+        if (auxData && auxData.datasets && auxData.datasets[0].data.length > 0) {
+            const ctxAux = document.getElementById('auxBarChart').getContext('2d');
+            const auxChart = new Chart(ctxAux, {
+                type: 'bar',
+                data: auxData,
+                options: {
+                    indexAxis: 'y', // Barra Horizontal
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: { left: 10, right: 40 }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { borderDash: [4, 4], color: '#f1f3f5' },
+                            ticks: { precision: 0 }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: {
+                                autoSkip: false,
+                                font: { size: 11 },
+                                callback: function(value) {
+                                    return this.getLabelForValue(value);
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(26, 28, 35, 0.9)',
+                            padding: 10,
+                            cornerRadius: 4,
+                            callbacks: {
+                                title: function(items) {
+                                    // Mostrar nome completo no tooltip da barra
+                                    const idx = items[0].dataIndex;
+                                    return auxFullLabels[idx] || items[0].label;
+                                }
+                            }
+                        },
+                        datalabels: {
+                            display: true,
+                            anchor: 'end',
+                            align: 'right',
+                            color: '#8e94a9',
+                            font: { weight: 'bold', size: 11 },
+                            formatter: function(value) {
+                                return value;
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Tooltip customizado ao passar o mouse sobre os labels do eixo Y
+            const auxCanvas = document.getElementById('auxBarChart');
+            const labelTooltip = document.createElement('div');
+            labelTooltip.style.cssText = 'position:fixed;background:rgba(26,28,35,0.92);color:#fff;padding:6px 12px;border-radius:4px;font-size:12px;font-family:Inter,sans-serif;pointer-events:none;z-index:9999;display:none;max-width:350px;word-wrap:break-word;';
+            document.body.appendChild(labelTooltip);
+
+            auxCanvas.addEventListener('mousemove', function(e) {
+                const yScale = auxChart.scales.y;
+                const rect = auxCanvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                // Verificar se o mouse está sobre a área dos labels (à esquerda das barras)
+                if (mouseX < yScale.right && mouseX > yScale.left) {
+                    // Encontrar qual label está mais próximo
+                    let found = false;
+                    for (let i = 0; i < yScale.ticks.length; i++) {
+                        const tickY = yScale.getPixelForTick(i);
+                        if (Math.abs(mouseY - tickY) < 15) {
+                            labelTooltip.textContent = auxFullLabels[i] || auxData.labels[i];
+                            labelTooltip.style.display = 'block';
+                            labelTooltip.style.left = (e.clientX + 12) + 'px';
+                            labelTooltip.style.top = (e.clientY - 20) + 'px';
+                            auxCanvas.style.cursor = 'pointer';
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        labelTooltip.style.display = 'none';
+                        auxCanvas.style.cursor = 'default';
+                    }
+                } else {
+                    labelTooltip.style.display = 'none';
+                    auxCanvas.style.cursor = 'default';
+                }
+            });
+
+            auxCanvas.addEventListener('mouseleave', function() {
+                labelTooltip.style.display = 'none';
+                auxCanvas.style.cursor = 'default';
+            });
+        }
+
+        // Gráfico 4: Sparkline (Conclusões últimos 7 dias)
+        const sparkData = JSON.parse('{{ spark_json|escapejs }}');
+        const sparkEl = document.getElementById('sparklineChart');
+        if (sparkEl && sparkData && sparkData.datasets) {
+            const ctxSpark = sparkEl.getContext('2d');
+            new Chart(ctxSpark, {
+                type: 'line',
+                data: sparkData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { display: false },
+                        y: { display: false, beginAtZero: true }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(26, 28, 35, 0.9)',
+                            padding: 8,
+                            cornerRadius: 4,
+                            callbacks: {
+                                title: (items) => items[0].label,
+                                label: (item) => `${item.raw} concluída${item.raw !== 1 ? 's' : ''}`
+                            }
+                        },
+                        datalabels: {
+                            display: function(context) {
+                                return context.dataset.data[context.dataIndex] > 0;
+                            },
+                            anchor: 'end',
+                            align: 'top',
+                            color: '#8e94a9',
+                            font: { weight: 'bold', size: 10 },
+                            formatter: function(value) {
+                                return value;
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

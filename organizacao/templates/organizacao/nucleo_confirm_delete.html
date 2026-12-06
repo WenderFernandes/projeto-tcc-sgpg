@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Excluir Núcleo - SGPG{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+    <a href="{% url 'home' %}">Início</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item">
+    <a href="{% url 'organizacao:nucleo_list' %}">Núcleos</a>
+</li>
+<li class="breadcrumb-item">
+    <span class="breadcrumb-separator">/</span>
+</li>
+<li class="breadcrumb-item active">Excluir</li>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1 class="content-title">Excluir Núcleo</h1>
+    <p class="content-subtitle">Confirme a exclusão do núcleo</p>
+</div>
+
+<div style="max-width: 600px;">
+    <div class="card" style="border-left: 4px solid var(--danger);">
+        <div class="card-body">
+            <div style="display: flex; align-items: start; gap: 1rem; margin-bottom: 1.5rem;">
+                <div style="width: 48px; height: 48px; background-color: rgba(186, 33, 33, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" style="color: var(--danger);" viewBox="0 0 16 16">
+                        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                    </svg>
+                </div>
+                <div style="flex: 1;">
+                    <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-primary);">
+                        Atenção: Ação Irreversível
+                    </h3>
+                    <p style="color: var(--text-secondary); margin: 0; font-size: 0.9375rem;">
+                        Você está prestes a excluir o núcleo permanentemente. Esta ação não pode ser desfeita.
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Informações do Núcleo -->
+            <div style="background-color: var(--bg-hover); padding: 1.25rem; border-radius: 6px; margin-bottom: 1.5rem;">
+                <div style="font-weight: 600; font-size: 1.125rem; color: var(--text-primary); margin-bottom: 0.75rem;">
+                    {{ nucleo.nome }}
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Sigla</div>
+                        <div style="font-size: 0.875rem; font-weight: 500;">{{ nucleo.sigla|default:"—" }}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Chefe</div>
+                        <div style="font-size: 0.875rem; font-weight: 500;">
+                            {% if nucleo.chefe %}
+                                {{ nucleo.chefe.get_full_name|default:nucleo.chefe.username }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                {% if nucleo.descricao %}
+                <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                    <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">Descrição</div>
+                    <div style="font-size: 0.875rem; color: var(--text-secondary);">{{ nucleo.descricao }}</div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Avisos -->
+            {% if tem_usuarios %}
+            <div class="alert alert-danger" style="margin-bottom: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8 4a.905.905 0 0 0-.9.995l.35 3.507a.552.552 0 0 0 1.1 0l.35-3.507A.905.905 0 0 0 8 4zm.002 6a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>
+                    </svg>
+                    <div>
+                        <strong>Exclusão Bloqueada:</strong> Este núcleo possui {{ total_usuarios }} usuário{{ total_usuarios|pluralize }} vinculado{{ total_usuarios|pluralize }}. 
+                        Não é possível excluir um núcleo que possui usuários.
+                    </div>
+                </div>
+            </div>
+            
+            <div style="background-color: rgba(255, 193, 7, 0.1); padding: 1.25rem; border-radius: 6px; border-left: 3px solid var(--warning); margin-bottom: 1.5rem;">
+                <div style="display: flex; align-items: start; gap: 1rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--warning); flex-shrink: 0; margin-top: 2px;" viewBox="0 0 16 16">
+                        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                    </svg>
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 0.5rem;">Alternativa Recomendada</div>
+                        <div style="font-size: 0.9375rem; color: var(--text-secondary);">
+                            <strong>Desative este núcleo</strong> ao invés de excluí-lo. Núcleos desativados não aparecem para seleção, 
+                            mas mantêm o histórico dos usuários que já pertencem a ele.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Botões quando há usuários -->
+            <div style="display: flex; gap: 0.75rem;">
+                <a href="{% url 'organizacao:nucleo_update' nucleo.pk %}" class="btn btn-warning">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
+                    </svg>
+                    Desativar Núcleo
+                </a>
+                <a href="{% url 'organizacao:nucleo_list' %}" class="btn btn-outline">
+                    Voltar para a Lista
+                </a>
+            </div>
+            
+            {% else %}
+            <div class="alert alert-warning" style="margin-bottom: 1.5rem;">
+                <strong>Recomendação:</strong> Considere desativar ao invés de excluir. Núcleos desativados não aparecem para seleção, 
+                mas preservam o histórico se forem necessários no futuro.
+            </div>
+            
+            <!-- Formulário de Confirmação quando NÃO há usuários -->
+            <form method="post">
+                {% csrf_token %}
+                <div style="display: flex; gap: 0.75rem;">
+                    <button type="submit" class="btn btn-danger">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                            <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                        </svg>
+                        Sim, Excluir Permanentemente
+                    </button>
+                    <a href="{% url 'organizacao:nucleo_list' %}" class="btn btn-outline">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Alternativa sempre visível -->
+    <div style="margin-top: 1.5rem; padding: 1.25rem; background-color: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" style="color: var(--primary);" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533L8.93 6.588zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+            </svg>
+            <div>
+                <div style="font-weight: 500; margin-bottom: 0.25rem;">Alternativa mais segura</div>
+                <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                    <a href="{% url 'organizacao:nucleo_update' nucleo.pk %}" style="color: var(--primary); text-decoration: underline;">Desative este núcleo</a> ao invés de excluí-lo permanentemente.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
